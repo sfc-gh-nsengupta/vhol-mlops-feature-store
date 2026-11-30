@@ -39,6 +39,8 @@
   a { color:#0b7bb0; }
   footer { text-align:center; color:var(--mut); font-size:13px; padding:30px 0 50px; }
   @media (max-width:820px) { .wrap { flex-direction:column; } nav { position:static; width:auto; } }
+  img.arch { max-width:100%; border:1px solid var(--line); border-radius:6px; margin:12px 0; }
+  details { margin:14px 0; } summary { cursor:pointer; font-weight:600; color:var(--navy); }
 </style>
 </head>
 <body>
@@ -52,69 +54,150 @@
 <div class="wrap">
 <nav>
   <a href="#overview">Overview</a>
-  <a href="#prereq">Prerequisites</a>
   <a href="#setup">1. Run the setup script</a>
-  <a href="#notebook">2. Open the notebook</a>
+  <a href="#notebook">2. Import the notebook</a>
   <a href="#pat">3. Create a PAT</a>
-  <a href="#run">4. Run the lab</a>
+  <a href="#data">4. Generate data</a>
+  <a href="#fs">5. Feature Store and online service</a>
+  <a href="#fv">6. Register Feature Views</a>
+  <a href="#read">7. Read online features</a>
+  <a href="#stream">8. Stream ingestion</a>
+  <a href="#rest">9. REST API</a>
+  <a href="#model">10. Model Registry</a>
+  <a href="#cleanup">11. Clean up</a>
   <a href="#troubleshoot">Troubleshooting</a>
-  <a href="#cleanup">5. Clean up</a>
   <a href="#resources">Resources</a>
 </nav>
 
 <main>
 <h2 id="overview">Overview</h2>
-<p>The Snowflake Online Feature Store with Postgres (Public Preview) serves features by entity key with single-digit-millisecond latency, so a model can score a transaction while the customer waits. In this lab you register three kinds of Feature Views on a managed Postgres serving layer, read them online, push streaming events and call the REST API.</p>
+<p>The Snowflake Online Feature Store with Postgres (Public Preview) serves features by entity key with low latency, so a model can score a transaction while the customer waits. You register three kinds of Feature Views on a managed Postgres serving layer, read them online, push streaming events and call the REST API.</p>
+<img class="arch" src="assets/feature-store-architecture.png" alt="Online Feature Store architecture">
 
-<h3>What you will do</h3>
+<h3>What you will build</h3>
 <ul>
-  <li>Generate a synthetic fraud dataset: 2,000 customers and 100,000 transactions</li>
-  <li>Create a Feature Store and a managed Postgres online service</li>
-  <li>Register a batch Feature View, a time-windowed aggregation Feature View and a stream Feature View</li>
-  <li>Read features online by customer ID</li>
-  <li>Ingest a suspicious transaction and see the stream feature change within seconds</li>
-  <li>Call the query and ingest REST endpoints with a PAT</li>
-  <li>Train an XGBoost model, log it to the Model Registry and serve it with automatic feature retrieval</li>
+  <li>A Feature Store with three online Feature Views: batch customer profile, time-windowed aggregation and stream velocity</li>
+  <li>A stream ingestion pipeline with 2-3 second end-to-end freshness</li>
+  <li>REST calls for feature query and stream ingest</li>
+  <li>A fraud model served with automatic feature retrieval</li>
 </ul>
 
-<h3>Agenda</h3>
-<table>
-  <tr><th>Part</th><th>What happens</th></tr>
-  <tr><td>Setup</td><td>Run <code>setup.sql</code>, import the notebook, create a PAT</td></tr>
-  <tr><td>Notebook sections 1-2</td><td>Generate data, create the Feature Store and online service (the service takes several minutes to start)</td></tr>
-  <tr><td>Sections 3-5</td><td>Feature Views, online reads, stream ingestion</td></tr>
-  <tr><td>Sections 6-7</td><td>REST API, model training, Model Registry, model service</td></tr>
-  <tr><td>Section 8 and Step 5 below</td><td>Clean up</td></tr>
-</table>
-
-<h2 id="prereq">Prerequisites</h2>
+<h3>Prerequisites</h3>
 <ul>
   <li>A Snowflake account, not a trial, in an AWS or Azure commercial region</li>
-  <li><code>ACCOUNTADMIN</code> access (only for the setup and teardown scripts)</li>
+  <li><code>ACCOUNTADMIN</code> access, only for the setup and teardown scripts</li>
   <li>Basic Python and SQL</li>
 </ul>
-<div class="warn"><strong>Heads up:</strong> the online service is a managed Postgres instance that bills while it runs. Run Step 5 when you are done.</div>
+<div class="warn"><strong>Heads up:</strong> the online service is a managed Postgres instance that bills while it runs. Do Step 11 when you finish.</div>
+
+<h3>Files</h3>
+<ul>
+  <li><a href="https://github.com/sfc-gh-nsengupta/vhol-online-feature-store/blob/main/scripts/setup.sql">scripts/setup.sql</a></li>
+  <li><a href="https://github.com/sfc-gh-nsengupta/vhol-online-feature-store/blob/main/notebooks/online_feature_store_fraud_detection.ipynb">notebooks/online_feature_store_fraud_detection.ipynb</a></li>
+  <li><a href="https://github.com/sfc-gh-nsengupta/vhol-online-feature-store/blob/main/scripts/teardown.sql">scripts/teardown.sql</a></li>
+</ul>
 
 <h2 id="setup"><span class="step">1</span>Run the setup script</h2>
-<p>All lab objects come from one SQL script, so the notebook can start straight at data generation.</p>
+<p>One SQL script creates everything the notebook needs, so the notebook starts straight at data generation.</p>
 <ol>
-  <li>Download <a href="https://raw.githubusercontent.com/sfc-gh-nsengupta/vhol-online-feature-store/main/scripts/setup.sql"><code>setup.sql</code></a> (or open it in the <a href="https://github.com/sfc-gh-nsengupta/vhol-online-feature-store/blob/main/scripts/setup.sql">repo</a>).</li>
-  <li>In Snowsight go to <strong>Projects &gt; Worksheets</strong> and create a new SQL worksheet. Paste the script.</li>
-  <li>Select all and click <strong>Run All</strong>. The script switches roles itself and starts as <code>ACCOUNTADMIN</code>.</li>
-  <li>The last row should read <code>Setup complete</code>.</li>
+  <li>Open <a href="https://raw.githubusercontent.com/sfc-gh-nsengupta/vhol-online-feature-store/main/scripts/setup.sql"><code>setup.sql</code></a> and copy its contents, or copy from the block below.</li>
+  <li>In Snowsight go to <strong>Projects &gt; Workspaces</strong>, create a new SQL file and paste the script.</li>
+  <li>Select all and run. The script starts with <code>USE ROLE ACCOUNTADMIN</code>.</li>
+  <li>The last row reads <code>Setup complete</code>.</li>
 </ol>
 <table>
   <tr><th>Object</th><th>Name</th></tr>
   <tr><td>Role</td><td><code>FS_DEMO_ROLE</code>, granted to your user</td></tr>
-  <tr><td>Warehouse</td><td><code>FS_DEMO_WH</code> (XSMALL)</td></tr>
+  <tr><td>Warehouse</td><td><code>FS_DEMO_WH</code></td></tr>
   <tr><td>Database</td><td><code>FRAUD_OFS_DEMO_DB</code> with schemas <code>SOURCE_DATA</code>, <code>FEATURE_STORE</code>, <code>ML_PIPELINE</code></td></tr>
-  <tr><td>Compute pool</td><td><code>FS_DEMO_INFERENCE_POOL</code> for the model service</td></tr>
-  <tr><td>External access</td><td><code>FRAUD_OFS_DEMO_ALLOW_ALL_INTEGRATION</code> so the notebook can call REST endpoints</td></tr>
+  <tr><td>Compute pool</td><td><code>FS_DEMO_INFERENCE_POOL</code>, for the model service</td></tr>
+  <tr><td>External access</td><td><code>FRAUD_OFS_DEMO_ALLOW_ALL_INTEGRATION</code>, so the notebook can call REST endpoints</td></tr>
 </table>
+<details><summary>Show setup.sql</summary><pre><code class="sql">-- ============================================================================
+-- VHOL: Online Feature Store with Postgres - Environment Setup
+-- ============================================================================
+-- Run this whole script ONCE, before opening the notebook.
+-- Run it as ACCOUNTADMIN in a Snowsight SQL worksheet or workspace SQL file
+-- (select all, then Run All). It takes under a minute.
+--
+-- It creates:
+--   Role                 FS_DEMO_ROLE
+--   Warehouse            FS_DEMO_WH
+--   Database + schemas   FRAUD_OFS_DEMO_DB (SOURCE_DATA, FEATURE_STORE, ML_PIPELINE)
+--   Compute pool         FS_DEMO_INFERENCE_POOL (used by the model service at the end)
+--   Network rule + EAI   FRAUD_OFS_DEMO_ALLOW_ALL_INTEGRATION (lets the notebook call REST endpoints)
+-- ============================================================================
 
-<h2 id="notebook"><span class="step">2</span>Open the notebook</h2>
+USE ROLE ACCOUNTADMIN;
+
+-- Role, granted to the user running this script
+SET MY_USER = (SELECT CURRENT_USER());
+
+CREATE OR REPLACE ROLE FS_DEMO_ROLE;
+GRANT ROLE FS_DEMO_ROLE TO USER IDENTIFIER($MY_USER);
+
+-- Account-level privileges the lab needs
+GRANT CREATE DATABASE        ON ACCOUNT TO ROLE FS_DEMO_ROLE;
+GRANT CREATE WAREHOUSE       ON ACCOUNT TO ROLE FS_DEMO_ROLE;
+GRANT CREATE COMPUTE POOL    ON ACCOUNT TO ROLE FS_DEMO_ROLE;
+GRANT BIND SERVICE ENDPOINT  ON ACCOUNT TO ROLE FS_DEMO_ROLE;
+GRANT IMPORT SHARE           ON ACCOUNT TO ROLE FS_DEMO_ROLE;
+GRANT EXECUTE TASK           ON ACCOUNT TO ROLE FS_DEMO_ROLE;
+GRANT EXECUTE MANAGED TASK   ON ACCOUNT TO ROLE FS_DEMO_ROLE;
+
+-- Warehouse, database and schemas, owned by FS_DEMO_ROLE
+USE ROLE FS_DEMO_ROLE;
+
+CREATE OR REPLACE WAREHOUSE FS_DEMO_WH
+  WAREHOUSE_SIZE = &#x27;XSMALL&#x27;
+  AUTO_SUSPEND = 300
+  AUTO_RESUME = TRUE
+  INITIALLY_SUSPENDED = TRUE;
+
+CREATE OR REPLACE DATABASE FRAUD_OFS_DEMO_DB;
+CREATE OR REPLACE SCHEMA FRAUD_OFS_DEMO_DB.SOURCE_DATA;
+CREATE OR REPLACE SCHEMA FRAUD_OFS_DEMO_DB.FEATURE_STORE;
+CREATE OR REPLACE SCHEMA FRAUD_OFS_DEMO_DB.ML_PIPELINE;
+
+-- Compute pool for the model inference service (last section of the notebook)
+CREATE COMPUTE POOL IF NOT EXISTS FS_DEMO_INFERENCE_POOL
+  MIN_NODES = 1
+  MAX_NODES = 2
+  INSTANCE_FAMILY = CPU_X64_S
+  AUTO_SUSPEND_SECS = 1800
+  AUTO_RESUME = TRUE;
+
+GRANT USAGE, MONITOR ON COMPUTE POOL FS_DEMO_INFERENCE_POOL TO ROLE FS_DEMO_ROLE;
+
+-- Object privileges
+GRANT ALL PRIVILEGES ON DATABASE FRAUD_OFS_DEMO_DB TO ROLE FS_DEMO_ROLE;
+GRANT ALL PRIVILEGES ON ALL SCHEMAS IN DATABASE FRAUD_OFS_DEMO_DB TO ROLE FS_DEMO_ROLE;
+GRANT ALL PRIVILEGES ON WAREHOUSE FS_DEMO_WH TO ROLE FS_DEMO_ROLE;
+GRANT ALL PRIVILEGES ON FUTURE TABLES         IN DATABASE FRAUD_OFS_DEMO_DB TO ROLE FS_DEMO_ROLE;
+GRANT ALL PRIVILEGES ON FUTURE VIEWS          IN DATABASE FRAUD_OFS_DEMO_DB TO ROLE FS_DEMO_ROLE;
+GRANT ALL PRIVILEGES ON FUTURE DYNAMIC TABLES IN DATABASE FRAUD_OFS_DEMO_DB TO ROLE FS_DEMO_ROLE;
+GRANT CREATE SERVICE ON SCHEMA FRAUD_OFS_DEMO_DB.ML_PIPELINE TO ROLE FS_DEMO_ROLE;
+
+-- Network rule + external access integration so the notebook can call the
+-- online service REST endpoints and download packages
+CREATE OR REPLACE NETWORK RULE FRAUD_OFS_DEMO_DB.SOURCE_DATA.FRAUD_OFS_DEMO_ALLOW_ALL_RULE
+  MODE = EGRESS
+  TYPE = HOST_PORT
+  VALUE_LIST = (&#x27;0.0.0.0:443&#x27;, &#x27;0.0.0.0:80&#x27;);
+
+USE ROLE ACCOUNTADMIN;
+
+CREATE OR REPLACE EXTERNAL ACCESS INTEGRATION FRAUD_OFS_DEMO_ALLOW_ALL_INTEGRATION
+  ALLOWED_NETWORK_RULES = (FRAUD_OFS_DEMO_DB.SOURCE_DATA.FRAUD_OFS_DEMO_ALLOW_ALL_RULE)
+  ENABLED = TRUE;
+
+GRANT USAGE ON INTEGRATION FRAUD_OFS_DEMO_ALLOW_ALL_INTEGRATION TO ROLE FS_DEMO_ROLE;
+
+SELECT &#x27;Setup complete. Open the notebook and switch to role FS_DEMO_ROLE.&#x27; AS STATUS;</code></pre></details>
+
+<h2 id="notebook"><span class="step">2</span>Import the notebook</h2>
 <ol>
-  <li>Download <a href="https://raw.githubusercontent.com/sfc-gh-nsengupta/vhol-online-feature-store/main/notebooks/online_feature_store_fraud_detection.ipynb"><code>online_feature_store_fraud_detection.ipynb</code></a>. If your browser shows the file as text, use the repo page and click the download button.</li>
+  <li>Open <a href="https://github.com/sfc-gh-nsengupta/vhol-online-feature-store/blob/main/notebooks/online_feature_store_fraud_detection.ipynb"><code>online_feature_store_fraud_detection.ipynb</code></a> on GitHub and click the <strong>Download raw file</strong> icon at the top right of the file preview. Save the <code>.ipynb</code> file.</li>
   <li>In Snowsight go to <strong>Projects &gt; Workspaces</strong>, click <strong>+ Add New</strong> and choose <strong>Upload files</strong>. Select the notebook.</li>
   <li>Open the notebook and set the role to <code>FS_DEMO_ROLE</code> and the warehouse to <code>FS_DEMO_WH</code>.</li>
   <li>Make sure the packages include <code>snowflake-ml-python</code> version 1.41 or later.</li>
@@ -124,58 +207,694 @@
 <h2 id="pat"><span class="step">3</span>Create a Programmatic Access Token</h2>
 <p>The online service REST endpoints authenticate with a PAT.</p>
 <ol>
-  <li>In Snowsight open your profile menu and choose <strong>Settings &gt; Authentication</strong>.</li>
+  <li>In Snowsight open your profile menu, then <strong>Settings &gt; Authentication</strong>.</li>
   <li>Under <strong>Programmatic access tokens</strong> click <strong>Generate new token</strong>.</li>
-  <li>If the token form asks for a role restriction, choose <code>FS_DEMO_ROLE</code>.</li>
-  <li>Copy the token and paste it into the first code cell of the notebook (Section 0).</li>
+  <li>If the form asks for a role restriction, choose <code>FS_DEMO_ROLE</code>.</li>
+  <li>Copy the token and paste it into the first code cell of the notebook (Section 0), then run the cell.</li>
 </ol>
-<div class="note">If your account has a network policy that requires one for PATs, ask your account admin before the session. Without a working PAT you can still do everything except the REST API cells and the model service call.</div>
+<pre><code class="python">import os
 
-<h2 id="run"><span class="step">4</span>Run the lab</h2>
-<p>Run the notebook top to bottom, one cell at a time. Every section is explained in the notebook; this is what to look for.</p>
+# Replace with your Programmatic Access Token
+os.environ[&quot;SNOWFLAKE_PAT&quot;] = &quot;&lt;your_pat_token&gt;&quot;
 
-<h3>Section 0 and 1: connect and generate data</h3>
-<p>Switches to <code>FS_DEMO_ROLE</code>, then writes <code>CUSTOMER_PROFILES</code> and <code>TRANSACTIONS</code> to <code>FRAUD_OFS_DEMO_DB.SOURCE_DATA</code>. About 2% of transactions are fraud and fraud amounts are larger.</p>
+from snowflake.snowpark.context import get_active_session
 
-<h3>Section 2: Feature Store and online service</h3>
-<p>Creates the Feature Store in the <code>FEATURE_STORE</code> schema and calls <code>create_online_service()</code>. The cell polls until the status is <code>RUNNING</code>, which takes several minutes the first time. Registering the <code>CUSTOMER</code> entity defines <code>CUSTOMER_ID</code> as the key every Feature View is looked up by.</p>
+session = get_active_session()
+session.sql(&quot;USE ROLE FS_DEMO_ROLE&quot;).collect()
+session.sql(&quot;USE WAREHOUSE FS_DEMO_WH&quot;).collect()
+session.sql(&quot;USE DATABASE FRAUD_OFS_DEMO_DB&quot;).collect()
+print(f&quot;Session ready: {session.get_current_role()} / {session.get_current_database()}&quot;)</code></pre>
+<div class="note">If your account requires a network policy for PATs, ask your account admin before the session. Without a working PAT you can still do everything except the REST API cells and the model service call.</div>
 
-<h3>Section 3: three kinds of Feature View</h3>
-<table>
-  <tr><th>Feature View</th><th>Type</th><th>How it is fed</th></tr>
-  <tr><td><code>CUSTOMER_PROFILE_FEATURES</code></td><td>Batch</td><td>Latest row per customer from <code>CUSTOMER_PROFILES</code>, refreshed every minute</td></tr>
-  <tr><td><code>CUSTOMER_TXN_AGG</code></td><td>Time-windowed aggregation</td><td>1h, 24h and 7d sums, counts and averages computed from <code>TRANSACTIONS</code></td></tr>
-  <tr><td><code>TXN_STREAM_VELOCITY</code></td><td>Stream</td><td>Events sent to <code>stream_ingest()</code> and run through a Python transformation</td></tr>
-</table>
+<h2 id="data"><span class="step">4</span>Generate synthetic data</h2>
+<p>This creates 2,000 customer profiles and 100,000 transactions, about 2% of them fraud, with larger amounts for fraud. The second cell writes both tables to <code>FRAUD_OFS_DEMO_DB.SOURCE_DATA</code>.</p>
+<pre><code class="python">import numpy as np
+import pandas as pd
+from datetime import datetime, timedelta
 
-<h3>Section 4: online retrieval</h3>
-<p>Reads features with <code>read_feature_view(..., store_type="online")</code>. The aggregation and stream views show empty values at first; this is expected until events arrive.</p>
+np.random.seed(42)
 
-<h3>Section 5: stream ingestion</h3>
-<p>Reads <code>CUST_000042</code>, ingests a 5,000 crypto transaction, waits a few seconds and reads again. <code>IS_HIGH_AMOUNT</code> flips to 1, showing end-to-end freshness of a few seconds. The aggregation view refreshes from the table on its own schedule, so it follows within a minute or two.</p>
+# --- Customer Profiles ---
+N_CUSTOMERS = 2000
 
-<h3>Section 6: REST API</h3>
-<p>Prints the query and ingest endpoint URLs, then calls both with your PAT using <code>requests</code>. The same calls work from curl or any application.</p>
+customer_ids = [f&quot;CUST_{i:06d}&quot; for i in range(1, N_CUSTOMERS + 1)]
+profiles_df = pd.DataFrame({
+    &quot;CUSTOMER_ID&quot;: customer_ids,
+    &quot;ACCOUNT_AGE_DAYS&quot;: np.random.randint(30, 3650, N_CUSTOMERS),
+    &quot;TOTAL_TRANSACTIONS&quot;: np.random.randint(10, 5000, N_CUSTOMERS),
+    &quot;AVG_TRANSACTION_AMOUNT&quot;: np.round(np.random.lognormal(4.0, 1.0, N_CUSTOMERS), 2),
+    &quot;CREDIT_SCORE&quot;: np.random.randint(300, 850, N_CUSTOMERS),
+    &quot;UPDATED_AT&quot;: pd.Timestamp.now(),
+})
 
-<h3>Section 7: model, registry and service</h3>
-<p>Builds a point-in-time correct training set with <code>generate_training_set()</code>, trains XGBoost, logs it as <code>FRAUD_DETECTION_MODEL</code> and deploys <code>FRAUD_SCORING_SVC</code> on the compute pool with <code>feature_sources_per_function</code>. Afterwards the service looks up features itself and callers only send a customer ID. Service start takes a few minutes.</p>
+# --- Transactions ---
+N_TRANSACTIONS = 100_000
+FRAUD_RATIO = 0.02
+
+categories = [&quot;grocery&quot;, &quot;electronics&quot;, &quot;restaurant&quot;, &quot;gas_station&quot;, &quot;online_retail&quot;,
+              &quot;travel&quot;, &quot;entertainment&quot;, &quot;healthcare&quot;, &quot;crypto_exchange&quot;, &quot;jewelry&quot;]
+
+base_time = datetime.now() - timedelta(days=90)
+timestamps = [base_time + timedelta(seconds=int(s)) for s in np.sort(np.random.randint(0, 90*86400, N_TRANSACTIONS))]
+
+is_fraud = np.random.choice([0, 1], size=N_TRANSACTIONS, p=[1-FRAUD_RATIO, FRAUD_RATIO])
+
+# Fraud transactions tend to have higher amounts
+amounts = np.where(
+    is_fraud == 1,
+    np.round(np.random.lognormal(6.5, 1.0, N_TRANSACTIONS), 2),
+    np.round(np.random.lognormal(3.5, 1.0, N_TRANSACTIONS), 2),
+)
+
+transactions_df = pd.DataFrame({
+    &quot;TRANSACTION_ID&quot;: [f&quot;TXN_{i:08d}&quot; for i in range(1, N_TRANSACTIONS + 1)],
+    &quot;CUSTOMER_ID&quot;: np.random.choice(customer_ids, N_TRANSACTIONS),
+    &quot;TRANSACTION_AMOUNT&quot;: amounts,
+    &quot;TRANSACTION_TS&quot;: timestamps,
+    &quot;MERCHANT_CATEGORY&quot;: np.random.choice(categories, N_TRANSACTIONS),
+    &quot;IS_FRAUD&quot;: is_fraud,
+})
+
+print(f&quot;Profiles: {len(profiles_df)} rows&quot;)
+print(f&quot;Transactions: {len(transactions_df)} rows (fraud rate: {transactions_df[&#x27;IS_FRAUD&#x27;].mean():.2%})&quot;)</code></pre>
+<pre><code class="python"># Write data to Snowflake
+session.write_pandas(
+    profiles_df,
+    table_name=&quot;CUSTOMER_PROFILES&quot;,
+    database=&quot;FRAUD_OFS_DEMO_DB&quot;,
+    schema=&quot;SOURCE_DATA&quot;,
+    overwrite=True,
+    auto_create_table=True,
+)
+
+session.write_pandas(
+    transactions_df,
+    table_name=&quot;TRANSACTIONS&quot;,
+    database=&quot;FRAUD_OFS_DEMO_DB&quot;,
+    schema=&quot;SOURCE_DATA&quot;,
+    overwrite=True,
+    auto_create_table=True,
+)
+
+print(&quot;Data loaded into FRAUD_OFS_DEMO_DB.SOURCE_DATA&quot;)
+session.table(&quot;FRAUD_OFS_DEMO_DB.SOURCE_DATA.CUSTOMER_PROFILES&quot;).show(5)
+session.table(&quot;FRAUD_OFS_DEMO_DB.SOURCE_DATA.TRANSACTIONS&quot;).show(5)</code></pre>
+
+<h2 id="fs"><span class="step">5</span>Create the Feature Store and online service</h2>
+<p>The online service is a managed Postgres serving layer, created once per Feature Store. The cell polls until the status is <code>RUNNING</code>, which takes several minutes the first time. Continue only after it prints the two endpoint URLs.</p>
+<pre><code class="python">import time
+from snowflake.ml.feature_store import FeatureStore, CreationMode, Entity, online_service
+
+# Initialize Feature Store
+fs = FeatureStore(
+    session=session,
+    database=&quot;FRAUD_OFS_DEMO_DB&quot;,
+    name=&quot;FEATURE_STORE&quot;,
+    default_warehouse=&quot;FS_DEMO_WH&quot;,
+    creation_mode=CreationMode.CREATE_IF_NOT_EXIST,
+)
+print(&quot;Feature Store initialized.&quot;)
+
+# Create Online Service if it doesn&#x27;t exist yet
+try:
+    create_result = fs.create_online_service(
+        producer_role=&quot;FS_DEMO_ROLE&quot;,
+        consumer_role=&quot;FS_DEMO_ROLE&quot;,
+    )
+    print(f&quot;Create result: {create_result}&quot;)
+except Exception as e:
+    if &quot;already exists&quot; in str(e):
+        print(&quot;Online service already exists. Checking status...&quot;)
+    else:
+        raise
+
+# Check status - if ERROR, drop and re-create
+try:
+    status = fs.get_online_service_status()
+except Exception as e:
+    if &quot;Setup failed&quot; in str(e) or &quot;ERROR&quot; in str(e):
+        print(f&quot;Online service is in ERROR state: {e}&quot;)
+        print(&quot;Dropping and re-creating the online service...&quot;)
+        session.sql(&quot;SELECT SYSTEM$DROP_FEATURE_STORE_ONLINE_SERVICE(&#x27;FRAUD_OFS_DEMO_DB.FEATURE_STORE&#x27;)&quot;).collect()
+        time.sleep(5)
+        create_result = fs.create_online_service(
+            producer_role=&quot;FS_DEMO_ROLE&quot;,
+            consumer_role=&quot;FS_DEMO_ROLE&quot;,
+        )
+        print(f&quot;Re-create result: {create_result}&quot;)
+    else:
+        raise
+
+# Poll until RUNNING
+for i in range(30):
+    try:
+        status = fs.get_online_service_status()
+        if status.status == &quot;RUNNING&quot;:
+            print(&quot;Online service is RUNNING!&quot;)
+            break
+        print(f&quot;  [{i}] Status: {status.status}&quot;)
+    except Exception as e:
+        print(f&quot;  [{i}] Waiting... ({e})&quot;)
+    time.sleep(30)
+
+query_url = online_service.endpoint_url(status, &quot;query&quot;)
+ingest_url = online_service.endpoint_url(status, &quot;ingest&quot;)
+print(f&quot;Query URL: {query_url}&quot;)
+print(f&quot;Ingest URL: {ingest_url}&quot;)</code></pre>
+<p>An Entity defines the key that Feature Views are looked up by. Here <code>CUSTOMER_ID</code> is the key for every view.</p>
+<pre><code class="python"># Register Entity
+customer_entity = Entity(
+    name=&quot;CUSTOMER&quot;,
+    join_keys=[&quot;CUSTOMER_ID&quot;],
+    desc=&quot;A customer identified by their unique customer ID&quot;,
+)
+fs.register_entity(customer_entity)
+fs.list_entities().show()</code></pre>
+
+<h2 id="fv"><span class="step">6</span>Register three Feature Views</h2>
+
+<h3>Batch: customer profile</h3>
+<p>A batch Feature View passes pre-computed features from an offline table to the online store. The online store serves the latest row per entity key.</p>
+<pre><code class="python">from snowflake.ml.feature_store import FeatureView, OnlineConfig, OnlineStoreType
+
+profile_df = session.table(&quot;FRAUD_OFS_DEMO_DB.SOURCE_DATA.CUSTOMER_PROFILES&quot;)
+
+profile_fv = FeatureView(
+    name=&quot;CUSTOMER_PROFILE_FEATURES&quot;,
+    entities=[customer_entity],
+    feature_df=profile_df,
+    timestamp_col=&quot;UPDATED_AT&quot;,
+    refresh_freq=&quot;1m&quot;,
+    online_config=OnlineConfig(
+        enable=True,
+        target_lag=&quot;10s&quot;,
+        store_type=OnlineStoreType.POSTGRES,
+    ),
+    desc=&quot;Customer profile features: account age, total transactions, avg amount&quot;,
+)
+
+registered_profile_fv = fs.register_feature_view(profile_fv, &quot;V1&quot;, overwrite=True)
+print(f&quot;Registered: {registered_profile_fv.name}/{registered_profile_fv.version}&quot;)</code></pre>
+
+<h3>Time-windowed aggregation: transaction history</h3>
+<p>The <code>Feature</code> class defines rolling-window aggregates. The online service pre-computes partial aggregates (tiles) and merges them at query time.</p>
+<pre><code class="python">from snowflake.ml.feature_store import Feature
+from snowflake.snowpark.functions import col, to_timestamp, lit
+
+txn_features = [
+    Feature.sum(&quot;TRANSACTION_AMOUNT&quot;, &quot;1h&quot;).alias(&quot;SUM_AMT_1H&quot;),
+    Feature.sum(&quot;TRANSACTION_AMOUNT&quot;, &quot;24h&quot;).alias(&quot;SUM_AMT_24H&quot;),
+    Feature.count(&quot;TRANSACTION_AMOUNT&quot;, &quot;24h&quot;).alias(&quot;TXN_COUNT_24H&quot;),
+    Feature.avg(&quot;TRANSACTION_AMOUNT&quot;, &quot;7d&quot;).alias(&quot;AVG_AMT_7D&quot;),
+]
+
+# TRANSACTION_TS is stored as NUMBER (nanoseconds epoch) - use scale 9 for correct conversion
+txn_df = session.table(&quot;FRAUD_OFS_DEMO_DB.SOURCE_DATA.TRANSACTIONS&quot;).with_column(
+    &quot;TRANSACTION_TS&quot;, to_timestamp(col(&quot;TRANSACTION_TS&quot;), lit(9))
+)
+
+txn_agg_fv = FeatureView(
+    name=&quot;CUSTOMER_TXN_AGG&quot;,
+    entities=[customer_entity],
+    feature_df=txn_df,
+    features=txn_features,
+    timestamp_col=&quot;TRANSACTION_TS&quot;,
+    refresh_freq=&quot;1m&quot;,
+    feature_granularity=&quot;1 minute&quot;,
+    online_config=OnlineConfig(
+        enable=True,
+        store_type=OnlineStoreType.POSTGRES,
+    ),
+    desc=&quot;Rolling transaction aggregations: sum, count, avg over 1h/24h/7d windows&quot;,
+)
+
+registered_txn_fv = fs.register_feature_view(txn_agg_fv, &quot;V1&quot;, overwrite=True)
+print(f&quot;Registered: {registered_txn_fv.name}/{registered_txn_fv.version}&quot;)</code></pre>
+
+<h3>Stream: transaction velocity</h3>
+<p>A Stream Feature View ingests events in real time. First register the stream source, then a transformation and the view itself. The <code>backfill_df</code> pre-populates the online store with history.</p>
+<pre><code class="python">from snowflake.ml.feature_store import StreamSource, StreamConfig
+from snowflake.snowpark.types import (
+    StructType, StructField, StringType, DoubleType,
+    TimestampType, TimestampTimeZone,
+)
+
+# Register Stream Source
+txn_stream = StreamSource(
+    name=&quot;TXN_EVENTS&quot;,
+    schema=StructType([
+        StructField(&quot;CUSTOMER_ID&quot;, StringType()),
+        StructField(&quot;TRANSACTION_TS&quot;, TimestampType(TimestampTimeZone.NTZ)),
+        StructField(&quot;TRANSACTION_AMOUNT&quot;, DoubleType()),
+        StructField(&quot;MERCHANT_CATEGORY&quot;, StringType()),
+    ]),
+    desc=&quot;Real-time transaction events for velocity features&quot;,
+)
+fs.register_stream_source(txn_stream)
+print(&quot;Stream source registered: TXN_EVENTS&quot;)</code></pre>
+<pre><code class="python">import pandas as pd
+from snowflake.snowpark.functions import col, to_timestamp
+
+def compute_velocity(df: pd.DataFrame) -&gt; pd.DataFrame:
+    &quot;&quot;&quot;Flag high-velocity transactions.&quot;&quot;&quot;
+    df[&quot;IS_HIGH_AMOUNT&quot;] = (df[&quot;TRANSACTION_AMOUNT&quot;] &gt; 500).astype(int)
+    return df
+
+backfill_df = session.table(&quot;FRAUD_OFS_DEMO_DB.SOURCE_DATA.TRANSACTIONS&quot;).select(
+    col(&quot;CUSTOMER_ID&quot;),
+    to_timestamp(col(&quot;TRANSACTION_TS&quot;)).alias(&quot;TRANSACTION_TS&quot;),
+    col(&quot;TRANSACTION_AMOUNT&quot;).cast(&quot;DOUBLE&quot;).alias(&quot;TRANSACTION_AMOUNT&quot;),
+    col(&quot;MERCHANT_CATEGORY&quot;),
+)
+
+stream_fv = FeatureView(
+    name=&quot;TXN_STREAM_VELOCITY&quot;,
+    entities=[customer_entity],
+    timestamp_col=&quot;TRANSACTION_TS&quot;,
+    stream_config=StreamConfig(
+        stream_source=txn_stream,
+        transformation_fn=compute_velocity,
+        backfill_df=backfill_df,
+    ),
+    online_config=OnlineConfig(
+        enable=True,
+        target_lag=&quot;10s&quot;,
+        store_type=OnlineStoreType.POSTGRES,
+    ),
+    desc=&quot;Stream-ingested transaction velocity: per-event features with 2-3s freshness&quot;,
+)
+
+registered_stream_fv = fs.register_feature_view(stream_fv, &quot;V1&quot;, overwrite=True)
+print(f&quot;Registered: {registered_stream_fv.name}/{registered_stream_fv.version}&quot;)</code></pre>
+
+<h2 id="read"><span class="step">7</span>Read features online</h2>
+<p>Read feature values by entity key with <code>store_type="online"</code>.</p>
+<pre><code class="python"># Read batch profile features
+fv = fs.get_feature_view(&quot;CUSTOMER_PROFILE_FEATURES&quot;, &quot;V1&quot;)
+try:
+    online_profiles = fs.read_feature_view(
+        fv,
+        keys=[[&quot;CUST_000001&quot;], [&quot;CUST_000042&quot;]],
+        store_type=&quot;online&quot;,
+    )
+    print(&quot;=== Customer Profile Features (Online) ===&quot;)
+    print(online_profiles.to_string())
+except Exception as e:
+    print(f&quot;=== Customer Profile Features (Online) === SKIPPED: {e}&quot;)
+
+# Read aggregation features
+txn_fv = fs.get_feature_view(&quot;CUSTOMER_TXN_AGG&quot;, &quot;V1&quot;)
+try:
+    online_txn = fs.read_feature_view(
+        txn_fv,
+        keys=[[&quot;CUST_000001&quot;]],
+        store_type=&quot;online&quot;,
+    )
+    print(&quot;=== Transaction Aggregation Features (Online) ===&quot;)
+    print(online_txn.to_string())
+except Exception as e:
+    print(f&quot;=== Transaction Aggregation Features (Online) === SKIPPED: {e}&quot;)
+
+# Read stream features
+stream_fv_ref = fs.get_feature_view(&quot;TXN_STREAM_VELOCITY&quot;, &quot;V1&quot;)
+try:
+    online_stream = fs.read_feature_view(
+        stream_fv_ref,
+        keys=[[&quot;CUST_000001&quot;]],
+        store_type=&quot;online&quot;,
+    )
+    print(&quot;=== Stream Velocity Features (Online) ===&quot;)
+    print(online_stream.to_string())
+except Exception as e:
+    print(f&quot;=== Stream Velocity Features (Online) === SKIPPED: {e}&quot;)</code></pre>
+<div class="note">Empty values (<code>NaN</code> or <code>None</code>) for the aggregation and stream views are expected here. They fill in after events arrive in Step 8. The output looks like this:</div>
+<pre><code class="text">=== Transaction Aggregation Features (Online) ===
+   CUSTOMER_ID  SUM_AMT_1H  SUM_AMT_24H TXN_COUNT_24H  AVG_AMT_7D
+0  CUST_000001         NaN          NaN          None         NaN
+=== Stream Velocity Features (Online) ===
+   CUSTOMER_ID  TRANSACTION_AMOUNT MERCHANT_CATEGORY IS_HIGH_AMOUNT
+0  CUST_000001                 NaN              None           None</code></pre>
+
+<h2 id="stream"><span class="step">8</span>Ingest streaming events</h2>
+<p><code>fs.stream_ingest()</code> pushes events in real time, and they reach the online store within 2-3 seconds. This cell reads <code>CUST_000042</code>, ingests a 5,000 crypto transaction, waits and reads again. You should see the stream features change, including <code>IS_HIGH_AMOUNT</code> becoming <code>1</code>.</p>
+<pre><code class="python">from datetime import datetime
+import time
+
+# Wait for online store to sync after re-registration
+print(&quot;Waiting 10s for online store to sync...&quot;)
+time.sleep(10)
+
+# Read BEFORE (Stream Velocity)
+stream_fv_ref = fs.get_feature_view(&quot;TXN_STREAM_VELOCITY&quot;, &quot;V1&quot;)
+try:
+    before_stream = fs.read_feature_view(stream_fv_ref, keys=[[&quot;CUST_000042&quot;]], store_type=&quot;online&quot;)
+    print(&quot;BEFORE ingestion (TXN_STREAM_VELOCITY):&quot;)
+    print(before_stream.to_string())
+except Exception as e:
+    print(f&quot;BEFORE read not yet available (online store syncing): {e}&quot;)
+
+# Ingest a suspicious transaction
+fs.stream_ingest(
+    stream_source=&quot;TXN_EVENTS&quot;,
+    records=[{
+        &quot;CUSTOMER_ID&quot;: &quot;CUST_000042&quot;,
+        &quot;TRANSACTION_TS&quot;: datetime.now().strftime(&quot;%Y-%m-%d %H:%M:%S&quot;),
+        &quot;TRANSACTION_AMOUNT&quot;: 5000.00,
+        &quot;MERCHANT_CATEGORY&quot;: &quot;crypto_exchange&quot;,
+    }],
+)
+print(&quot;\nEvent ingested. Waiting 5 seconds for online store update...&quot;)
+time.sleep(5)
+
+# Read AFTER (Stream Velocity) - updated in real time via stream_ingest
+after_stream = fs.read_feature_view(stream_fv_ref, keys=[[&quot;CUST_000042&quot;]], store_type=&quot;online&quot;)
+print(&quot;\nAFTER ingestion (TXN_STREAM_VELOCITY):&quot;)
+print(after_stream.to_string())
+
+# Note: CUSTOMER_TXN_AGG is a batch-refresh feature view (refresh_freq=&#x27;1m&#x27;).
+# It aggregates from the TRANSACTIONS table, NOT from the TXN_EVENTS stream source.
+# Therefore stream_ingest() does not update it in real time.
+# To see CUSTOMER_TXN_AGG update, insert into TRANSACTIONS table and wait for the next refresh cycle.
+print(&quot;\nNote: CUSTOMER_TXN_AGG is batch-refreshed from the TRANSACTIONS table (refresh_freq=1m).&quot;)
+print(&quot;It is NOT updated by stream_ingest(). Insert into TRANSACTIONS and wait for refresh.&quot;)</code></pre>
+<p><code>CUSTOMER_TXN_AGG</code> is refreshed from the <code>TRANSACTIONS</code> table every minute and is not updated by <code>stream_ingest()</code>. The next cell polls until the online store reflects the table, which can take up to 3 minutes.</p>
+<pre><code class="python">import time
+
+# After re-registering CUSTOMER_TXN_AGG with corrected to_timestamp(col, lit(9)),
+# wait for DT refresh + online sync and verify data appears
+print(&quot;Waiting for DT refresh + online sync after re-registration (up to 3 min)...&quot;)
+print(&quot;(Online service may return 500 briefly while re-syncing)\n&quot;)
+txn_agg_fv = fs.get_feature_view(&quot;CUSTOMER_TXN_AGG&quot;, &quot;V1&quot;)
+
+# First check offline store
+print(&quot;=== Offline store read ===&quot;)
+offline_result = fs.read_feature_view(txn_agg_fv, keys=[[&quot;CUST_000042&quot;]])
+pdf_off = offline_result if hasattr(offline_result, &#x27;iloc&#x27;) else offline_result.to_pandas()
+print(pdf_off.to_string())
+
+# Poll online store with error handling
+for i in range(18):
+    time.sleep(10)
+    try:
+        result = fs.read_feature_view(txn_agg_fv, keys=[[&quot;CUST_000042&quot;]], store_type=&quot;online&quot;)
+        pdf = result if hasattr(result, &#x27;iloc&#x27;) else result.to_pandas()
+        has_data = pdf[&quot;SUM_AMT_1H&quot;].notna().any() and (pdf[&quot;SUM_AMT_1H&quot;] &gt; 0).any()
+        if has_data:
+            print(f&quot;\nOnline store updated after ~{(i+1) * 10}s!&quot;)
+            print(&quot;\n=== CUSTOMER_TXN_AGG - Online (CUST_000042) ===&quot;)
+            print(pdf.to_string())
+            break
+        print(f&quot;  [{i}] Online has data but SUM_AMT_1H=0, waiting...&quot;)
+    except Exception as e:
+        print(f&quot;  [{i}] Service not ready yet: {type(e).__name__}&quot;)
+else:
+    print(&quot;\nOnline store not fully updated after 3 min.&quot;)
+    print(&quot;This is expected if batch refresh hasn&#x27;t picked up recent inserts yet.&quot;)
+    print(&quot;\nFinal offline state:&quot;)
+    offline2 = fs.read_feature_view(txn_agg_fv, keys=[[&quot;CUST_000042&quot;]])
+    pdf2 = offline2 if hasattr(offline2, &#x27;iloc&#x27;) else offline2.to_pandas()
+    print(pdf2.to_string())</code></pre>
+
+<h2 id="rest"><span class="step">9</span>Call the REST API</h2>
+<p>The online service exposes HTTP endpoints, so any client can read and write features. Print the URLs, then call both endpoints with your PAT.</p>
+<pre><code class="python"># Get endpoint URLs
+status = fs.get_online_service_status()
+query_url = online_service.endpoint_url(status, &quot;query&quot;)
+ingest_url = online_service.endpoint_url(status, &quot;ingest&quot;)
+
+print(f&quot;Query endpoint:  {query_url}&quot;)
+print(f&quot;Ingest endpoint: {ingest_url}&quot;)
+print(f&quot;\nUse these URLs with your PAT token in the curl commands below.&quot;)</code></pre>
+<pre><code class="python">import json, requests
+
+SNOWFLAKE_PAT = os.environ[&quot;SNOWFLAKE_PAT&quot;]
+headers = {
+    &quot;Authorization&quot;: f&#x27;Snowflake Token=&quot;{SNOWFLAKE_PAT}&quot;&#x27;,
+    &quot;Content-Type&quot;: &quot;application/json&quot;,
+}
+
+# Query: read features from the online store
+payload = {
+    &quot;name&quot;: &quot;CUSTOMER_TXN_AGG&quot;,
+    &quot;version&quot;: &quot;V1&quot;,
+    &quot;object_type&quot;: &quot;feature_view&quot;,
+    &quot;request_rows&quot;: [
+        {&quot;entity&quot;: {&quot;CUSTOMER_ID&quot;: &quot;CUST_000001&quot;}},
+        {&quot;entity&quot;: {&quot;CUSTOMER_ID&quot;: &quot;CUST_000042&quot;}},
+    ],
+}
+resp = requests.post(f&quot;{query_url}/api/v1/query&quot;, headers=headers, json=payload)
+print(f&quot;Status: {resp.status_code}&quot;)
+print(json.dumps(resp.json(), indent=2))</code></pre>
+<pre><code class="python"># Ingest: push a new event into the TXN_EVENTS stream source
+payload = {
+    &quot;records&quot;: {
+        &quot;TXN_EVENTS&quot;: [{
+            &quot;CUSTOMER_ID&quot;: &quot;CUST_000042&quot;,
+            &quot;TRANSACTION_TS&quot;: datetime.now().strftime(&quot;%Y-%m-%d %H:%M:%S&quot;),
+            &quot;TRANSACTION_AMOUNT&quot;: 3200.0,
+            &quot;MERCHANT_CATEGORY&quot;: &quot;jewelry&quot;,
+        }]
+    }
+}
+resp = requests.post(f&quot;{ingest_url}/api/v1/ingest&quot;, headers=headers, json=payload)
+print(f&quot;Status: {resp.status_code}&quot;)
+print(json.dumps(resp.json(), indent=2))</code></pre>
+<details><summary>The same calls with curl</summary><pre><code class="bash">export SNOWFLAKE_PAT=&quot;&lt;your_pat_token&gt;&quot;
+export QUERY_URL=&quot;&lt;query_endpoint_url&gt;&quot;
+export INGEST_URL=&quot;&lt;ingest_endpoint_url&gt;&quot;
+
+# Query
+curl -s -X POST &quot;$QUERY_URL/api/v1/query&quot; \
+  -H &quot;Authorization: Snowflake Token=\&quot;$SNOWFLAKE_PAT\&quot;&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;name&quot;:&quot;CUSTOMER_TXN_AGG&quot;,&quot;version&quot;:&quot;V1&quot;,&quot;object_type&quot;:&quot;feature_view&quot;,
+       &quot;request_rows&quot;:[{&quot;entity&quot;:{&quot;CUSTOMER_ID&quot;:&quot;CUST_000001&quot;}}]}&#x27;
+
+# Ingest
+curl -s -X POST &quot;$INGEST_URL/api/v1/ingest&quot; \
+  -H &quot;Authorization: Snowflake Token=\&quot;$SNOWFLAKE_PAT\&quot;&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;records&quot;:{&quot;TXN_EVENTS&quot;:[{&quot;CUSTOMER_ID&quot;:&quot;CUST_000042&quot;,
+       &quot;TRANSACTION_TS&quot;:&quot;2026-07-30 10:15:00&quot;,&quot;TRANSACTION_AMOUNT&quot;:3200.00,
+       &quot;MERCHANT_CATEGORY&quot;:&quot;jewelry&quot;}]}}&#x27;</code></pre></details>
+
+<h2 id="model"><span class="step">10</span>Train, register and serve a model</h2>
+<p>Build a training set from the Feature Views, train an XGBoost classifier and log it to the Model Registry.</p>
+<pre><code class="python">from snowflake.snowpark.functions import col, to_timestamp
+
+# Generate training set (without point-in-time join since source timestamps are NUMBER type)
+spine_df = session.table(&quot;FRAUD_OFS_DEMO_DB.SOURCE_DATA.TRANSACTIONS&quot;).select(
+    col(&quot;CUSTOMER_ID&quot;),
+    col(&quot;IS_FRAUD&quot;),
+)
+
+training_df = fs.generate_training_set(
+    spine_df=spine_df,
+    features=[registered_profile_fv],
+    spine_label_cols=[&quot;IS_FRAUD&quot;],
+)
+
+print(f&quot;Training set columns: {training_df.columns}&quot;)
+training_df.show(5)</code></pre>
+<pre><code class="python">import xgboost as xgb
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import roc_auc_score, f1_score
+
+# Convert to pandas
+pdf = training_df.to_pandas()
+
+# Prepare features and labels
+feature_cols = [c for c in pdf.columns if c not in [&quot;CUSTOMER_ID&quot;, &quot;TRANSACTION_TS&quot;, &quot;IS_FRAUD&quot;]]
+X = pdf[feature_cols].fillna(0)
+y = pdf[&quot;IS_FRAUD&quot;]
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
+
+# Train XGBoost
+model = xgb.XGBClassifier(
+    n_estimators=200,
+    max_depth=6,
+    learning_rate=0.1,
+    scale_pos_weight=(1 - FRAUD_RATIO) / FRAUD_RATIO,
+    eval_metric=&quot;aucpr&quot;,
+    random_state=42,
+)
+model.fit(X_train, y_train)
+
+# Evaluate
+y_pred_proba = model.predict_proba(X_test)[:, 1]
+y_pred = model.predict(X_test)
+
+auc_score = roc_auc_score(y_test, y_pred_proba)
+f1 = f1_score(y_test, y_pred)
+
+print(f&quot;AUC: {auc_score:.4f}&quot;)
+print(f&quot;F1:  {f1:.4f}&quot;)</code></pre>
+<pre><code class="python">from snowflake.ml.registry import Registry
+
+registry = Registry(session=session)
+
+mv = registry.log_model(
+    model=model,
+    model_name=&quot;FRAUD_DETECTION_MODEL&quot;,
+    version_name=&quot;V1&quot;,
+    metrics={&quot;auc&quot;: auc_score, &quot;f1&quot;: f1},
+    sample_input_data=X_test.head(10),
+)
+print(f&quot;Model logged: FRAUD_DETECTION_MODEL/V1&quot;)
+print(f&quot;Metrics: AUC={auc_score:.4f}, F1={f1:.4f}&quot;)</code></pre>
+<p>Deploy the model as a service. <code>feature_sources_per_function</code> makes the service look up features from the online store at inference time. Service start takes a few minutes.</p>
+<pre><code class="python"># Deploy the model as a service (CREATE SERVICE was granted by setup.sql)
+session.sql(&quot;USE SCHEMA FRAUD_OFS_DEMO_DB.ML_PIPELINE&quot;).collect()
+
+# Deploy model service with automatic feature retrieval
+# Note: only 1 feature source is allowed per function
+mv.create_service(
+    service_name=&quot;FRAUD_SCORING_SVC&quot;,
+    service_compute_pool=&quot;FS_DEMO_INFERENCE_POOL&quot;,
+    ingress_enabled=True,
+    feature_sources_per_function={
+        &quot;predict&quot;: [registered_profile_fv],
+    },
+)
+print(&quot;Model service deployed with automatic feature retrieval.&quot;)
+print(&#x27;Prediction requests only need: {&quot;CUSTOMER_ID&quot;: &quot;CUST_000042&quot;}&#x27;)</code></pre>
+<p>Wait for the service to be ready, then send a prediction request.</p>
+<pre><code class="python">import time
+import pandas as pd
+
+# Wait for service to become READY
+print(&quot;Waiting for FRAUD_SCORING_SVC to become READY...&quot;)
+for i in range(12):
+    services = mv.list_services()
+    print(f&quot;  [{i*10}s] {services}&quot;)
+    if len(services) &gt; 0 and services.iloc[0].get(&quot;status&quot;, &quot;&quot;) == &quot;READY&quot;:
+        print(&quot;Service is READY!&quot;)
+        break
+    time.sleep(10)
+else:
+    print(&quot;Service not ready yet. You may need to wait longer and re-run this cell.&quot;)</code></pre>
+<pre><code class="python">import pandas as pd
+import requests, json, os
+
+# List deployed services
+service = mv.list_services()
+print(&quot;=== Deployed Services ===&quot;)
+print(service)
+print()
+
+# Step 1: Fetch features from online store
+customer_ids = [&quot;CUST_000001&quot;, &quot;CUST_000042&quot;, &quot;CUST_000099&quot;]
+fv = fs.get_feature_view(&quot;CUSTOMER_PROFILE_FEATURES&quot;, &quot;V1&quot;)
+features_df = fs.read_feature_view(
+    fv,
+    keys=[[cid] for cid in customer_ids],
+    store_type=&quot;online&quot;,
+)
+print(&quot;=== Features Retrieved from Online Store ===&quot;)
+print(features_df.to_string())
+
+# Step 2: Call the model service with retrieved features
+internal_endpoint = service.iloc[0][&quot;internal_endpoint&quot;]
+SNOWFLAKE_PAT = os.environ.get(&quot;SNOWFLAKE_PAT&quot;, &quot;&quot;)
+headers = {
+    &quot;Authorization&quot;: f&#x27;Snowflake Token=&quot;{SNOWFLAKE_PAT}&quot;&#x27;,
+    &quot;Content-Type&quot;: &quot;application/json&quot;,
+}
+
+# Build payload: index + 4 feature columns, converting Decimal to float
+data = []
+for idx, row in features_df.iterrows():
+    data.append([
+        idx,
+        float(row[&quot;ACCOUNT_AGE_DAYS&quot;]),
+        float(row[&quot;TOTAL_TRANSACTIONS&quot;]),
+        float(row[&quot;AVG_TRANSACTION_AMOUNT&quot;]),
+        float(row[&quot;CREDIT_SCORE&quot;]),
+    ])
+
+payload = {&quot;data&quot;: data}
+
+resp = requests.post(f&quot;{internal_endpoint}/predict&quot;, headers=headers, json=payload)
+print(f&quot;\n=== Prediction Response (Status: {resp.status_code}) ===&quot;)
+if resp.text:
+    try:
+        result = resp.json()
+        print(json.dumps(result, indent=2))
+    except Exception:
+        print(resp.text)
+else:
+    print(&quot;Empty response&quot;)
+
+print(&quot;\nEnd-to-end flow: Entity Key → Online Feature Store → Model Service → Prediction&quot;)</code></pre>
+
+<h2 id="cleanup"><span class="step">11</span>Clean up</h2>
+<p>First run this notebook cell. It deletes the Feature Views and drops the online service and the model service.</p>
+<pre><code class="python"># Clean up: delete feature views first, then drop the online service
+print(&quot;Deleting registered feature views...&quot;)
+for fv_name, fv_version in [(&quot;CUSTOMER_PROFILE_FEATURES&quot;, &quot;V1&quot;), (&quot;CUSTOMER_TXN_AGG&quot;, &quot;V1&quot;), (&quot;TXN_STREAM_VELOCITY&quot;, &quot;V1&quot;)]:
+    try:
+        fs.delete_feature_view(
+            fs.get_feature_view(fv_name, fv_version)
+        )
+        print(f&quot;  Deleted: {fv_name}/{fv_version}&quot;)
+    except Exception as e:
+        print(f&quot;  Skip {fv_name}/{fv_version}: {e}&quot;)
+
+# Now drop the online service (stops the Postgres instance)
+fs.drop_online_service()
+print(&quot;\nOnline service dropped.&quot;)
+
+# Drop the model service
+try:
+    mv.delete_service(&quot;FRAUD_SCORING_SVC&quot;)
+    print(&quot;Model service FRAUD_SCORING_SVC dropped.&quot;)
+except Exception as e:
+    print(f&quot;Model service cleanup: {e}&quot;)
+
+print(&quot;\nTo complete teardown, run scripts/teardown.sql as ACCOUNTADMIN.&quot;)</code></pre>
+<p>Then, in a SQL file in Workspaces, run <a href="https://raw.githubusercontent.com/sfc-gh-nsengupta/vhol-online-feature-store/main/scripts/teardown.sql"><code>teardown.sql</code></a> as <code>ACCOUNTADMIN</code>. It removes the database, warehouse, compute pool, integration and role.</p>
+<details><summary>Show teardown.sql</summary><pre><code class="sql">-- ============================================================================
+-- VHOL: Online Feature Store with Postgres - Teardown
+-- ============================================================================
+-- Run this AFTER the notebook&#x27;s Clean Up section (which drops the online
+-- service and model service). Run as ACCOUNTADMIN.
+-- ============================================================================
+
+USE ROLE ACCOUNTADMIN;
+
+ALTER COMPUTE POOL IF EXISTS FS_DEMO_INFERENCE_POOL STOP ALL;
+DROP COMPUTE POOL IF EXISTS FS_DEMO_INFERENCE_POOL;
+
+DROP INTEGRATION IF EXISTS FRAUD_OFS_DEMO_ALLOW_ALL_INTEGRATION;
+
+-- Dropping the database also drops its schemas, tables, feature views and network rule
+DROP DATABASE IF EXISTS FRAUD_OFS_DEMO_DB;
+DROP WAREHOUSE IF EXISTS FS_DEMO_WH;
+
+REVOKE CREATE DATABASE        ON ACCOUNT FROM ROLE FS_DEMO_ROLE;
+REVOKE CREATE WAREHOUSE       ON ACCOUNT FROM ROLE FS_DEMO_ROLE;
+REVOKE CREATE COMPUTE POOL    ON ACCOUNT FROM ROLE FS_DEMO_ROLE;
+REVOKE BIND SERVICE ENDPOINT  ON ACCOUNT FROM ROLE FS_DEMO_ROLE;
+REVOKE IMPORT SHARE           ON ACCOUNT FROM ROLE FS_DEMO_ROLE;
+REVOKE EXECUTE TASK           ON ACCOUNT FROM ROLE FS_DEMO_ROLE;
+REVOKE EXECUTE MANAGED TASK   ON ACCOUNT FROM ROLE FS_DEMO_ROLE;
+
+DROP ROLE IF EXISTS FS_DEMO_ROLE;
+
+SELECT &#x27;Teardown complete. All lab resources have been removed.&#x27; AS STATUS;</code></pre></details>
 
 <h2 id="troubleshoot">Troubleshooting</h2>
 <table>
   <tr><th>Symptom</th><th>Fix</th></tr>
-  <tr><td>Notebook cannot reach the online service or <code>requests</code> times out</td><td>Attach <code>FRAUD_OFS_DEMO_ALLOW_ALL_INTEGRATION</code> under External access and restart the notebook</td></tr>
-  <tr><td>Role <code>FS_DEMO_ROLE</code> not found or not usable</td><td>Re-run <code>setup.sql</code> as <code>ACCOUNTADMIN</code>, then refresh Snowsight and pick the role again</td></tr>
+  <tr><td>Notebook cannot reach the online service, or <code>requests</code> times out</td><td>Attach <code>FRAUD_OFS_DEMO_ALLOW_ALL_INTEGRATION</code> under External access and restart the notebook</td></tr>
+  <tr><td>Role <code>FS_DEMO_ROLE</code> not found or not usable</td><td>Re-run <code>setup.sql</code> as <code>ACCOUNTADMIN</code>, refresh Snowsight and pick the role again</td></tr>
   <tr><td><code>create_online_service</code> says the service already exists</td><td>The cell handles this. Wait for status <code>RUNNING</code>.</td></tr>
   <tr><td>Online reads return 500 right after registering a Feature View</td><td>The online store is still syncing. Wait 30 to 60 seconds and re-run the cell.</td></tr>
   <tr><td>REST call returns 401</td><td>The PAT is wrong, expired or restricted to another role</td></tr>
   <tr><td><code>ImportError</code> for <code>snowflake.ml.feature_store</code> classes</td><td>Upgrade <code>snowflake-ml-python</code> to 1.41 or later and restart the notebook</td></tr>
 </table>
-
-<h2 id="cleanup"><span class="step">5</span>Clean up</h2>
-<ol>
-  <li>Run the clean up cell in Section 8 of the notebook. It deletes the Feature Views, drops the online service and the model service.</li>
-  <li>Open a SQL worksheet and run <a href="https://raw.githubusercontent.com/sfc-gh-nsengupta/vhol-online-feature-store/main/scripts/teardown.sql"><code>teardown.sql</code></a> as <code>ACCOUNTADMIN</code>. It removes the database, warehouse, compute pool, integration and role.</li>
-</ol>
 
 <h2 id="resources">Resources</h2>
 <ul>
@@ -183,6 +902,8 @@
   <li><a href="https://docs.snowflake.com/en/developer-guide/snowflake-ml/feature-store/overview">Snowflake Feature Store documentation</a></li>
   <li><a href="https://docs.snowflake.com/developer-guide/snowflake-ml/feature-store/online-feature-store-query-api-reference">Query API reference</a> and <a href="https://docs.snowflake.com/developer-guide/snowflake-ml/feature-store/online-feature-store-ingest-api-reference">Ingest API reference</a></li>
   <li><a href="https://docs.snowflake.com/developer-guide/snowflake-ml/inference/real-time-inference-rest-api#label-real-time-inference-online-feature-store-integration">Real-time inference with the Online Feature Store</a></li>
+  <li><a href="https://docs.snowflake.com/developer-guide/snowflake-ml/feature-store/advanced-feature-engineering">Advanced feature engineering (aggregations)</a></li>
+  <li><a href="https://docs.snowflake.com/user-guide/programmatic-access-tokens">Programmatic access tokens</a></li>
   <li><a href="https://github.com/Snowflake-Labs/snowflake-feature-store-online-benchmark-kit">Online Feature Store benchmark kit</a></li>
   <li><a href="https://www.snowflake.com/en/developers/guides/intro-to-online-feature-store-with-postgres-in-snowflake/">Original quickstart</a> this lab is adapted from</li>
 </ul>
@@ -193,10 +914,11 @@
 
 <script>
 document.querySelectorAll('pre').forEach(function (p) {
+  var code = p.querySelector('code').textContent;
   var b = document.createElement('button');
   b.className = 'copy'; b.textContent = 'Copy';
   b.onclick = function () {
-    navigator.clipboard.writeText(p.innerText.replace(/^Copy\n?/, ''));
+    navigator.clipboard.writeText(code);
     b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1500);
   };
   p.appendChild(b);
