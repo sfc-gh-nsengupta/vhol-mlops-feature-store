@@ -18,13 +18,8 @@ A notebook service is your personal compute for running the notebook. You create
 | Runtime | **v3.0 · Python 3.12** |
 | Compute pool | `FS_DEMO_NOTEBOOK_POOL` |
 | External access | `FRAUD_OFS_DEMO_ALLOW_ALL_INTEGRATION` |
-| Secrets | `FRAUD_OFS_DEMO_DB.SOURCE_DATA.OFS_PAT` |
 
-!!! note "Secrets field"
-
-    The **Secrets** field is where the notebook gets the token from. If you cannot find it in the dialog, check the service settings after the service is created.
-
-The runtime ships `snowflake-ml-python` 2.5.0, which includes the online store. You do not install it yourself.
+The runtime ships `snowflake-ml-python` 2.5.0, which includes the online store. The first notebook cell adds the packages it needs for online reads.
 
 !!! success "Done when"
 

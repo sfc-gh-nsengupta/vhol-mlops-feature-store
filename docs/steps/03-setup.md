@@ -1,6 +1,6 @@
 # 3. Run setup.sql
 
-This one script creates everything the lab needs: a role, a warehouse, a database with three schemas, two compute pools, a network rule, an access integration, and a personal access token. The token is stored in a secret, so you never copy it.
+This one script creates everything the lab needs: a role, a warehouse, a database with three schemas, two compute pools, a network rule and an access integration.
 
 1. In your workspace, open `scripts/setup.sql`.
 2. Select **Run All**.

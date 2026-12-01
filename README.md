@@ -11,8 +11,8 @@ You build a fraud detection workflow on the Snowflake Online Feature Store with 
 | Path | Purpose |
 |---|---|
 | `scripts/git_integration.sql` | Step 1. Creates the Git API integration. Run as `ACCOUNTADMIN` in Snowsight. |
-| `scripts/setup.sql` | Step 3. Creates the role, warehouse, database, compute pools, network rule, access integration and the lab token in a secret. Run as `ACCOUNTADMIN` from the Git workspace. |
-| `notebooks/online_feature_store_fraud_detection.ipynb` | The lab notebook. Starts with an environment check. |
+| `scripts/setup.sql` | Step 3. Creates the role, warehouse, database, compute pools, network rule and access integration. Run as `ACCOUNTADMIN` from the Git workspace. |
+| `notebooks/online_feature_store_fraud_detection.ipynb` | The lab notebook. Starts with a package install, then creates its own token for the REST calls. |
 | `scripts/teardown.sql` | Removes everything the lab created. Run as `ACCOUNTADMIN` at the end. |
 | `docs/` | Source of the instructions. Code blocks are copied from the notebook and scripts at build time. |
 | `scripts/extract_snippets.py` | Copies the notebook cells and scripts into `snippets/` for the site build. |

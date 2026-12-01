@@ -2,19 +2,19 @@
 
 Open `notebooks/online_feature_store_fraud_detection.ipynb` in your workspace. Connect it to your notebook service from step 4. Run the cells in order, one at a time. Each cell is shown below in the order it runs.
 
-## Check the environment
+## Install packages
 
-Run this cell first. It confirms the runtime has the right library and installs `h2` if it is missing. Installed packages are lost when the notebook service restarts, so run this cell again after a restart.
+Run this cell first. It installs the packages the online feature store needs for online reads. Installed packages are lost when the notebook service restarts, so run this cell again after a restart.
 
 --8<-- "snippets/nb_01.md"
 
 !!! success "Done when"
 
-    The cell prints `snowflake-ml-python 2.5.0` and finishes without an error.
+    The install finishes without an error.
 
 ## Connect
 
-This cell reads the token from the secret that `setup.sql` created, then starts the session.
+This cell starts the session and creates a personal access token for the REST API calls. The token stays in memory.
 
 --8<-- "snippets/nb_03.md"
 
