@@ -54,24 +54,20 @@
 <div class="wrap">
 <nav>
   <a href="#overview">Overview</a>
-  <a href="#setup">1. Run the setup script</a>
-  <a href="#notebook">2. Import the notebook</a>
-  <a href="#pat">3. Create a PAT</a>
-  <a href="#data">4. Generate data</a>
-  <a href="#fs">5. Feature Store and online service</a>
-  <a href="#fv">6. Register Feature Views</a>
-  <a href="#read">7. Read online features</a>
-  <a href="#stream">8. Stream ingestion</a>
-  <a href="#rest">9. REST API</a>
-  <a href="#model">10. Model Registry</a>
-  <a href="#cleanup">11. Clean up</a>
+  <a href="#git">1. Allow repository access</a>
+  <a href="#workspace">2. Create the Git workspace</a>
+  <a href="#setup">3. Run setup.sql</a>
+  <a href="#pat">4. Create a PAT</a>
+  <a href="#notebook">5. Create the notebook service</a>
+  <a href="#run">6. Run the notebook</a>
+  <a href="#cleanup">7. Clean up</a>
   <a href="#troubleshoot">Troubleshooting</a>
   <a href="#resources">Resources</a>
 </nav>
 
 <main>
 <h2 id="overview">Overview</h2>
-<p>The Snowflake Online Feature Store with Postgres (Public Preview) serves features by entity key with low latency, so a model can score a transaction while the customer waits. You register three kinds of Feature Views on a managed Postgres serving layer, read them online, push streaming events and call the REST API.</p>
+<p>The Snowflake Online Feature Store with Postgres serves features by entity key with low latency, so a model can score a transaction while the customer waits. In this lab you register three kinds of Feature Views on a managed Postgres serving layer, read them online, push streaming events and call the REST API.</p>
 <img class="arch" src="assets/feature-store-architecture.png" alt="Online Feature Store architecture">
 
 <h3>What you will build</h3>
@@ -85,58 +81,75 @@
 <h3>Prerequisites</h3>
 <ul>
   <li>A Snowflake account, not a trial, in an AWS or Azure commercial region</li>
-  <li><code>ACCOUNTADMIN</code> access, only for the setup and teardown scripts</li>
-  <li>Basic Python and SQL</li>
+  <li><code>ACCOUNTADMIN</code> access for steps 1 and 3</li>
 </ul>
-<div class="warn"><strong>Heads up:</strong> the online service is a managed Postgres instance that bills while it runs. Do Step 11 when you finish.</div>
+<div class="warn"><strong>Heads up:</strong> the online service is a managed Postgres instance that bills while it runs. Do step 7 when you finish.</div>
 
-<h3>Files</h3>
-<ul>
-  <li><a href="https://github.com/sfc-gh-nsengupta/vhol-online-feature-store/blob/main/scripts/setup.sql">scripts/setup.sql</a></li>
-  <li><a href="https://github.com/sfc-gh-nsengupta/vhol-online-feature-store/blob/main/notebooks/online_feature_store_fraud_detection.ipynb">notebooks/online_feature_store_fraud_detection.ipynb</a></li>
-  <li><a href="https://github.com/sfc-gh-nsengupta/vhol-online-feature-store/blob/main/scripts/teardown.sql">scripts/teardown.sql</a></li>
-</ul>
+<h2 id="git"><span class="step">1</span>Allow Snowflake to read the repository</h2>
+<p>This step has to be run by hand, because the repository is only reachable after it. In Snowsight go to <strong>Projects &gt; Workspaces</strong>, create a new SQL file, paste the statement below and run it as <code>ACCOUNTADMIN</code>.</p>
+<pre><code class="sql">-- ============================================================================
+-- VHOL: Step 1. Allow Snowflake to read the lab repository.
+-- Run as ACCOUNTADMIN in a SQL file in Snowsight, before creating the workspace.
+-- ============================================================================
 
-<h2 id="setup"><span class="step">1</span>Run the setup script</h2>
-<p>One SQL script creates everything the notebook needs, so the notebook starts straight at data generation.</p>
+USE ROLE ACCOUNTADMIN;
+
+CREATE API INTEGRATION IF NOT EXISTS LAB_GIT_API
+  API_PROVIDER = git_https_api
+  API_ALLOWED_PREFIXES = (&#x27;https://github.com/sfc-gh-nsengupta/&#x27;)
+  ENABLED = TRUE;
+
+GRANT USAGE ON INTEGRATION LAB_GIT_API TO ROLE PUBLIC;</code></pre>
+
+<h2 id="workspace"><span class="step">2</span>Create the Git workspace</h2>
 <ol>
-  <li>Open <a href="https://raw.githubusercontent.com/sfc-gh-nsengupta/vhol-online-feature-store/main/scripts/setup.sql"><code>setup.sql</code></a> and copy its contents, or copy from the block below.</li>
-  <li>In Snowsight go to <strong>Projects &gt; Workspaces</strong>, create a new SQL file and paste the script.</li>
-  <li>Select all and run. The script starts with <code>USE ROLE ACCOUNTADMIN</code>.</li>
-  <li>The last row reads <code>Setup complete</code>.</li>
+  <li>In Snowsight go to <strong>Projects &gt; Workspaces</strong>.</li>
+  <li>Open the <strong>Workspaces</strong> menu and select <strong>From Git repository</strong>.</li>
+  <li>In <strong>Repository URL</strong>, paste <code>https://github.com/sfc-gh-nsengupta/vhol-online-feature-store</code>.</li>
+  <li>Leave the workspace name as it is.</li>
+  <li>In <strong>API Integration</strong>, select <code>LAB_GIT_API</code>.</li>
+  <li>Under authentication, select <strong>Public repository</strong>.</li>
+  <li>Select <strong>Create</strong>.</li>
+</ol>
+<p>The new workspace contains the whole repository, including <code>scripts/setup.sql</code> and the notebook.</p>
+
+<h2 id="setup"><span class="step">3</span>Run setup.sql</h2>
+<ol>
+  <li>In the new workspace, open <code>scripts/setup.sql</code>.</li>
+  <li>Select <strong>Run All</strong>. The script starts with <code>ACCOUNTADMIN</code> and switches roles as it goes.</li>
+  <li>The last result reads <code>Setup complete</code>.</li>
 </ol>
 <table>
   <tr><th>Object</th><th>Name</th></tr>
   <tr><td>Role</td><td><code>FS_DEMO_ROLE</code>, granted to your user</td></tr>
   <tr><td>Warehouse</td><td><code>FS_DEMO_WH</code></td></tr>
   <tr><td>Database</td><td><code>FRAUD_OFS_DEMO_DB</code> with schemas <code>SOURCE_DATA</code>, <code>FEATURE_STORE</code>, <code>ML_PIPELINE</code></td></tr>
-  <tr><td>Compute pool</td><td><code>FS_DEMO_INFERENCE_POOL</code>, for the model service</td></tr>
-  <tr><td>External access</td><td><code>FRAUD_OFS_DEMO_ALLOW_ALL_INTEGRATION</code>, so the notebook can call REST endpoints</td></tr>
+  <tr><td>Compute pools</td><td><code>FS_DEMO_NOTEBOOK_POOL</code> for the notebook, <code>FS_DEMO_INFERENCE_POOL</code> for the model service</td></tr>
+  <tr><td>Network rule</td><td><code>FRAUD_OFS_DEMO_ALLOW_ALL_RULE</code></td></tr>
+  <tr><td>Access integration</td><td><code>FRAUD_OFS_DEMO_ALLOW_ALL_INTEGRATION</code>, attached to the notebook in step 5</td></tr>
 </table>
 <details><summary>Show setup.sql</summary><pre><code class="sql">-- ============================================================================
 -- VHOL: Online Feature Store with Postgres - Environment Setup
 -- ============================================================================
--- Run this whole script ONCE, before opening the notebook.
--- Run it as ACCOUNTADMIN in a Snowsight SQL worksheet or workspace SQL file
--- (select all, then Run All). It takes under a minute.
+-- Run this whole script ONCE, as ACCOUNTADMIN, from the Git workspace.
+-- Select all, then Run All. The last result reads &quot;Setup complete&quot;.
 --
 -- It creates:
 --   Role                 FS_DEMO_ROLE
 --   Warehouse            FS_DEMO_WH
 --   Database + schemas   FRAUD_OFS_DEMO_DB (SOURCE_DATA, FEATURE_STORE, ML_PIPELINE)
---   Compute pool         FS_DEMO_INFERENCE_POOL (used by the model service at the end)
---   Network rule + EAI   FRAUD_OFS_DEMO_ALLOW_ALL_INTEGRATION (lets the notebook call REST endpoints)
+--   Compute pools        FS_DEMO_NOTEBOOK_POOL  (runs the notebook)
+--                        FS_DEMO_INFERENCE_POOL (runs the model service at the end)
+--   Network rule         FRAUD_OFS_DEMO_ALLOW_ALL_RULE (used by the access integration step)
 -- ============================================================================
 
 USE ROLE ACCOUNTADMIN;
 
--- Role, granted to the user running this script
 SET MY_USER = (SELECT CURRENT_USER());
 
 CREATE OR REPLACE ROLE FS_DEMO_ROLE;
 GRANT ROLE FS_DEMO_ROLE TO USER IDENTIFIER($MY_USER);
 
--- Account-level privileges the lab needs
 GRANT CREATE DATABASE        ON ACCOUNT TO ROLE FS_DEMO_ROLE;
 GRANT CREATE WAREHOUSE       ON ACCOUNT TO ROLE FS_DEMO_ROLE;
 GRANT CREATE COMPUTE POOL    ON ACCOUNT TO ROLE FS_DEMO_ROLE;
@@ -145,7 +158,6 @@ GRANT IMPORT SHARE           ON ACCOUNT TO ROLE FS_DEMO_ROLE;
 GRANT EXECUTE TASK           ON ACCOUNT TO ROLE FS_DEMO_ROLE;
 GRANT EXECUTE MANAGED TASK   ON ACCOUNT TO ROLE FS_DEMO_ROLE;
 
--- Warehouse, database and schemas, owned by FS_DEMO_ROLE
 USE ROLE FS_DEMO_ROLE;
 
 CREATE OR REPLACE WAREHOUSE FS_DEMO_WH
@@ -159,7 +171,14 @@ CREATE OR REPLACE SCHEMA FRAUD_OFS_DEMO_DB.SOURCE_DATA;
 CREATE OR REPLACE SCHEMA FRAUD_OFS_DEMO_DB.FEATURE_STORE;
 CREATE OR REPLACE SCHEMA FRAUD_OFS_DEMO_DB.ML_PIPELINE;
 
--- Compute pool for the model inference service (last section of the notebook)
+-- The notebook service takes one whole node, so MAX_NODES is 2 to allow a restart.
+CREATE COMPUTE POOL IF NOT EXISTS FS_DEMO_NOTEBOOK_POOL
+  MIN_NODES = 1
+  MAX_NODES = 2
+  INSTANCE_FAMILY = CPU_X64_S
+  AUTO_SUSPEND_SECS = 600
+  AUTO_RESUME = TRUE;
+
 CREATE COMPUTE POOL IF NOT EXISTS FS_DEMO_INFERENCE_POOL
   MIN_NODES = 1
   MAX_NODES = 2
@@ -167,9 +186,9 @@ CREATE COMPUTE POOL IF NOT EXISTS FS_DEMO_INFERENCE_POOL
   AUTO_SUSPEND_SECS = 1800
   AUTO_RESUME = TRUE;
 
+GRANT USAGE, MONITOR ON COMPUTE POOL FS_DEMO_NOTEBOOK_POOL  TO ROLE FS_DEMO_ROLE;
 GRANT USAGE, MONITOR ON COMPUTE POOL FS_DEMO_INFERENCE_POOL TO ROLE FS_DEMO_ROLE;
 
--- Object privileges
 GRANT ALL PRIVILEGES ON DATABASE FRAUD_OFS_DEMO_DB TO ROLE FS_DEMO_ROLE;
 GRANT ALL PRIVILEGES ON ALL SCHEMAS IN DATABASE FRAUD_OFS_DEMO_DB TO ROLE FS_DEMO_ROLE;
 GRANT ALL PRIVILEGES ON WAREHOUSE FS_DEMO_WH TO ROLE FS_DEMO_ROLE;
@@ -178,8 +197,6 @@ GRANT ALL PRIVILEGES ON FUTURE VIEWS          IN DATABASE FRAUD_OFS_DEMO_DB TO R
 GRANT ALL PRIVILEGES ON FUTURE DYNAMIC TABLES IN DATABASE FRAUD_OFS_DEMO_DB TO ROLE FS_DEMO_ROLE;
 GRANT CREATE SERVICE ON SCHEMA FRAUD_OFS_DEMO_DB.ML_PIPELINE TO ROLE FS_DEMO_ROLE;
 
--- Network rule + external access integration so the notebook can call the
--- online service REST endpoints and download packages
 CREATE OR REPLACE NETWORK RULE FRAUD_OFS_DEMO_DB.SOURCE_DATA.FRAUD_OFS_DEMO_ALLOW_ALL_RULE
   MODE = EGRESS
   TYPE = HOST_PORT
@@ -193,25 +210,37 @@ CREATE OR REPLACE EXTERNAL ACCESS INTEGRATION FRAUD_OFS_DEMO_ALLOW_ALL_INTEGRATI
 
 GRANT USAGE ON INTEGRATION FRAUD_OFS_DEMO_ALLOW_ALL_INTEGRATION TO ROLE FS_DEMO_ROLE;
 
-SELECT &#x27;Setup complete. Open the notebook and switch to role FS_DEMO_ROLE.&#x27; AS STATUS;</code></pre></details>
+SELECT &#x27;Setup complete&#x27; AS STATUS;</code></pre></details>
 
-<h2 id="notebook"><span class="step">2</span>Import the notebook</h2>
-<ol>
-  <li>Open <a href="https://github.com/sfc-gh-nsengupta/vhol-online-feature-store/blob/main/notebooks/online_feature_store_fraud_detection.ipynb"><code>online_feature_store_fraud_detection.ipynb</code></a> on GitHub and click the <strong>Download raw file</strong> icon at the top right of the file preview. Save the <code>.ipynb</code> file.</li>
-  <li>In Snowsight go to <strong>Projects &gt; Workspaces</strong>, click <strong>+ Add New</strong> and choose <strong>Upload files</strong>. Select the notebook.</li>
-  <li>Open the notebook and set the role to <code>FS_DEMO_ROLE</code> and the warehouse to <code>FS_DEMO_WH</code>.</li>
-  <li>Make sure the packages include <code>snowflake-ml-python</code> version 1.41 or later.</li>
-  <li>In the notebook settings, open <strong>External access</strong>, turn on <code>FRAUD_OFS_DEMO_ALLOW_ALL_INTEGRATION</code> and restart the notebook.</li>
-</ol>
-
-<h2 id="pat"><span class="step">3</span>Create a Programmatic Access Token</h2>
+<h2 id="pat"><span class="step">4</span>Create a Programmatic Access Token</h2>
 <p>The online service REST endpoints authenticate with a PAT.</p>
 <ol>
   <li>In Snowsight open your profile menu, then <strong>Settings &gt; Authentication</strong>.</li>
   <li>Under <strong>Programmatic access tokens</strong> click <strong>Generate new token</strong>.</li>
-  <li>If the form asks for a role restriction, choose <code>FS_DEMO_ROLE</code>.</li>
-  <li>Copy the token and paste it into the first code cell of the notebook (Section 0), then run the cell.</li>
+  <li>Set the role restriction to <code>FS_DEMO_ROLE</code> and copy the token.</li>
+  <li>Keep it for step 6, where you paste it into the first cell of the notebook.</li>
 </ol>
+<div class="note">Do not commit the notebook with the token in it. Delete the token in step 7.</div>
+
+<h2 id="notebook"><span class="step">5</span>Create the notebook service</h2>
+<p>Notebook services belong to one user, so each attendee creates their own. In the workspace, open <code>notebooks/online_feature_store_fraud_detection.ipynb</code>. In the top left of the notebook, set the role to <code>FS_DEMO_ROLE</code> and the warehouse to <code>FS_DEMO_WH</code>. Then select <strong>Connect</strong>. The <strong>Connect your notebook</strong> dialog opens:</p>
+<img class="arch" src="assets/notebook-service-dialog.png" alt="Connect your notebook dialog with the runtime list open">
+<table>
+  <tr><th>Setting</th><th>Value</th></tr>
+  <tr><td>Service name</td><td>Leave the default</td></tr>
+  <tr><td>Artifact repositories</td><td>Leave <code>SNOWFLAKE.SNOWPARK.PYPI_SHARED_REPOSITORY</code> selected. The first notebook cell uses it to install one small package.</td></tr>
+  <tr><td>Enable distributed compute</td><td>Off</td></tr>
+  <tr><td>Runtime</td><td><strong>v3.0 &middot; Python 3.12</strong>. Do not pick v2.10: it ships an older <code>snowflake-ml-python</code> that does not have the online store.</td></tr>
+  <tr><td>Compute pool</td><td><code>FS_DEMO_NOTEBOOK_POOL</code></td></tr>
+  <tr><td>External access</td><td><code>FRAUD_OFS_DEMO_ALLOW_ALL_INTEGRATION</code></td></tr>
+</table>
+<p>Select <strong>Create and connect</strong>. Container Runtime 3 ships <code>snowflake-ml-python</code> 2.5.0. The first notebook cell checks that version and installs <code>h2</code>, the HTTP/2 package the online feature store client uses for online reads, if it is missing.</p>
+
+<h2 id="run"><span class="step">6</span>Run the notebook</h2>
+<p>Run the notebook top to bottom, one cell at a time.</p>
+
+<h3>Section 0: connect</h3>
+<p>Paste your PAT from step 4 in place of <code>&lt;your_pat_token&gt;</code> and run the cell.</p>
 <pre><code class="python">import os
 
 # Replace with your Programmatic Access Token
@@ -224,10 +253,30 @@ session.sql(&quot;USE ROLE FS_DEMO_ROLE&quot;).collect()
 session.sql(&quot;USE WAREHOUSE FS_DEMO_WH&quot;).collect()
 session.sql(&quot;USE DATABASE FRAUD_OFS_DEMO_DB&quot;).collect()
 print(f&quot;Session ready: {session.get_current_role()} / {session.get_current_database()}&quot;)</code></pre>
-<div class="note">If your account requires a network policy for PATs, ask your account admin before the session. Without a working PAT you can still do everything except the REST API cells and the model service call.</div>
+<p>Then run the environment check. It stops with a clear message if the runtime is too old, and installs <code>h2</code> if it is missing.</p>
+<pre><code class="python"># Check the environment: snowflake-ml-python 2.5 or later, plus the HTTP/2 package
+# that the online feature store client uses for online reads.
+import importlib.metadata as md
+from packaging.version import Version
 
-<h2 id="data"><span class="step">4</span>Generate synthetic data</h2>
-<p>This creates 2,000 customer profiles and 100,000 transactions, about 2% of them fraud, with larger amounts for fraud. The second cell writes both tables to <code>FRAUD_OFS_DEMO_DB.SOURCE_DATA</code>.</p>
+ml_version = md.version(&quot;snowflake-ml-python&quot;)
+print(f&quot;snowflake-ml-python {ml_version}&quot;)
+if Version(ml_version) &lt; Version(&quot;2.5.0&quot;):
+    raise RuntimeError(
+        &quot;snowflake-ml-python 2.5.0 or later is required. &quot;
+        &quot;Edit the notebook service and select runtime v3.0 (Python 3.12).&quot;
+    )
+
+try:
+    import h2
+    print(f&quot;h2 {md.version(&#x27;h2&#x27;)} is installed&quot;)
+except ImportError:
+    print(&quot;h2 is missing, installing it...&quot;)
+    get_ipython().system(&quot;pip install h2&quot;)
+    print(&quot;h2 installed&quot;)</code></pre>
+
+<h3>Section 1: generate data</h3>
+<p>Creates 2,000 customer profiles and 100,000 transactions, about 2% of them fraud, and writes both tables to <code>FRAUD_OFS_DEMO_DB.SOURCE_DATA</code>.</p>
 <pre><code class="python">import numpy as np
 import pandas as pd
 from datetime import datetime, timedelta
@@ -300,8 +349,8 @@ print(&quot;Data loaded into FRAUD_OFS_DEMO_DB.SOURCE_DATA&quot;)
 session.table(&quot;FRAUD_OFS_DEMO_DB.SOURCE_DATA.CUSTOMER_PROFILES&quot;).show(5)
 session.table(&quot;FRAUD_OFS_DEMO_DB.SOURCE_DATA.TRANSACTIONS&quot;).show(5)</code></pre>
 
-<h2 id="fs"><span class="step">5</span>Create the Feature Store and online service</h2>
-<p>The online service is a managed Postgres serving layer, created once per Feature Store. The cell polls until the status is <code>RUNNING</code>, which takes several minutes the first time. Continue only after it prints the two endpoint URLs.</p>
+<h3>Section 2: Feature Store and online service</h3>
+<p>Creates the Feature Store and the Postgres online service. The cell polls until the status is <code>RUNNING</code>, which takes several minutes the first time. Continue only after it prints the two endpoint URLs.</p>
 <pre><code class="python">import time
 from snowflake.ml.feature_store import FeatureStore, CreationMode, Entity, online_service
 
@@ -371,10 +420,8 @@ customer_entity = Entity(
 fs.register_entity(customer_entity)
 fs.list_entities().show()</code></pre>
 
-<h2 id="fv"><span class="step">6</span>Register three Feature Views</h2>
-
-<h3>Batch: customer profile</h3>
-<p>A batch Feature View passes pre-computed features from an offline table to the online store. The online store serves the latest row per entity key.</p>
+<h3>Section 3: three Feature Views</h3>
+<p><strong>Batch: customer profile.</strong> Serves the latest row per customer from a table.</p>
 <pre><code class="python">from snowflake.ml.feature_store import FeatureView, OnlineConfig, OnlineStoreType
 
 profile_df = session.table(&quot;FRAUD_OFS_DEMO_DB.SOURCE_DATA.CUSTOMER_PROFILES&quot;)
@@ -395,9 +442,7 @@ profile_fv = FeatureView(
 
 registered_profile_fv = fs.register_feature_view(profile_fv, &quot;V1&quot;, overwrite=True)
 print(f&quot;Registered: {registered_profile_fv.name}/{registered_profile_fv.version}&quot;)</code></pre>
-
-<h3>Time-windowed aggregation: transaction history</h3>
-<p>The <code>Feature</code> class defines rolling-window aggregates. The online service pre-computes partial aggregates (tiles) and merges them at query time.</p>
+<p><strong>Time-windowed aggregation: transaction history.</strong> The online service pre-computes partial aggregates and merges them at query time.</p>
 <pre><code class="python">from snowflake.ml.feature_store import Feature
 from snowflake.snowpark.functions import col, to_timestamp, lit
 
@@ -430,9 +475,7 @@ txn_agg_fv = FeatureView(
 
 registered_txn_fv = fs.register_feature_view(txn_agg_fv, &quot;V1&quot;, overwrite=True)
 print(f&quot;Registered: {registered_txn_fv.name}/{registered_txn_fv.version}&quot;)</code></pre>
-
-<h3>Stream: transaction velocity</h3>
-<p>A Stream Feature View ingests events in real time. First register the stream source, then a transformation and the view itself. The <code>backfill_df</code> pre-populates the online store with history.</p>
+<p><strong>Stream: transaction velocity.</strong> Register the stream source, then the transformation and the view.</p>
 <pre><code class="python">from snowflake.ml.feature_store import StreamSource, StreamConfig
 from snowflake.snowpark.types import (
     StructType, StructField, StringType, DoubleType,
@@ -487,8 +530,7 @@ stream_fv = FeatureView(
 registered_stream_fv = fs.register_feature_view(stream_fv, &quot;V1&quot;, overwrite=True)
 print(f&quot;Registered: {registered_stream_fv.name}/{registered_stream_fv.version}&quot;)</code></pre>
 
-<h2 id="read"><span class="step">7</span>Read features online</h2>
-<p>Read feature values by entity key with <code>store_type="online"</code>.</p>
+<h3>Section 4: read features online</h3>
 <pre><code class="python"># Read batch profile features
 fv = fs.get_feature_view(&quot;CUSTOMER_PROFILE_FEATURES&quot;, &quot;V1&quot;)
 try:
@@ -527,7 +569,7 @@ try:
     print(online_stream.to_string())
 except Exception as e:
     print(f&quot;=== Stream Velocity Features (Online) === SKIPPED: {e}&quot;)</code></pre>
-<div class="note">Empty values (<code>NaN</code> or <code>None</code>) for the aggregation and stream views are expected here. They fill in after events arrive in Step 8. The output looks like this:</div>
+<div class="note">Empty values (<code>NaN</code> or <code>None</code>) for the aggregation and stream views are expected here. They fill in after events arrive in Section 5. The output looks like this:</div>
 <pre><code class="text">=== Transaction Aggregation Features (Online) ===
    CUSTOMER_ID  SUM_AMT_1H  SUM_AMT_24H TXN_COUNT_24H  AVG_AMT_7D
 0  CUST_000001         NaN          NaN          None         NaN
@@ -535,8 +577,8 @@ except Exception as e:
    CUSTOMER_ID  TRANSACTION_AMOUNT MERCHANT_CATEGORY IS_HIGH_AMOUNT
 0  CUST_000001                 NaN              None           None</code></pre>
 
-<h2 id="stream"><span class="step">8</span>Ingest streaming events</h2>
-<p><code>fs.stream_ingest()</code> pushes events in real time, and they reach the online store within 2-3 seconds. This cell reads <code>CUST_000042</code>, ingests a 5,000 crypto transaction, waits and reads again. You should see the stream features change, including <code>IS_HIGH_AMOUNT</code> becoming <code>1</code>.</p>
+<h3>Section 5: stream ingestion</h3>
+<p><code>fs.stream_ingest()</code> pushes an event and the online store updates within a few seconds. This cell reads <code>CUST_000042</code>, ingests a 5,000 crypto transaction, waits and reads again. <code>IS_HIGH_AMOUNT</code> should change to <code>1</code>.</p>
 <pre><code class="python">from datetime import datetime
 import time
 
@@ -577,7 +619,7 @@ print(after_stream.to_string())
 # To see CUSTOMER_TXN_AGG update, insert into TRANSACTIONS table and wait for the next refresh cycle.
 print(&quot;\nNote: CUSTOMER_TXN_AGG is batch-refreshed from the TRANSACTIONS table (refresh_freq=1m).&quot;)
 print(&quot;It is NOT updated by stream_ingest(). Insert into TRANSACTIONS and wait for refresh.&quot;)</code></pre>
-<p><code>CUSTOMER_TXN_AGG</code> is refreshed from the <code>TRANSACTIONS</code> table every minute and is not updated by <code>stream_ingest()</code>. The next cell polls until the online store reflects the table, which can take up to 3 minutes.</p>
+<p><code>CUSTOMER_TXN_AGG</code> refreshes from the <code>TRANSACTIONS</code> table every minute and is not updated by <code>stream_ingest()</code>. The next cell polls until it reflects the table, which can take up to 3 minutes.</p>
 <pre><code class="python">import time
 
 # After re-registering CUSTOMER_TXN_AGG with corrected to_timestamp(col, lit(9)),
@@ -615,8 +657,8 @@ else:
     pdf2 = offline2 if hasattr(offline2, &#x27;iloc&#x27;) else offline2.to_pandas()
     print(pdf2.to_string())</code></pre>
 
-<h2 id="rest"><span class="step">9</span>Call the REST API</h2>
-<p>The online service exposes HTTP endpoints, so any client can read and write features. Print the URLs, then call both endpoints with your PAT.</p>
+<h3>Section 6: REST API</h3>
+<p>Calls the query and ingest endpoints with your PAT.</p>
 <pre><code class="python"># Get endpoint URLs
 status = fs.get_online_service_status()
 query_url = online_service.endpoint_url(status, &quot;query&quot;)
@@ -679,8 +721,8 @@ curl -s -X POST &quot;$INGEST_URL/api/v1/ingest&quot; \
        &quot;TRANSACTION_TS&quot;:&quot;2026-07-30 10:15:00&quot;,&quot;TRANSACTION_AMOUNT&quot;:3200.00,
        &quot;MERCHANT_CATEGORY&quot;:&quot;jewelry&quot;}]}}&#x27;</code></pre></details>
 
-<h2 id="model"><span class="step">10</span>Train, register and serve a model</h2>
-<p>Build a training set from the Feature Views, train an XGBoost classifier and log it to the Model Registry.</p>
+<h3>Section 7: train, register and serve a model</h3>
+<p>Builds a training set from the Feature Views, trains an XGBoost classifier and logs it to the Model Registry.</p>
 <pre><code class="python">from snowflake.snowpark.functions import col, to_timestamp
 
 # Generate training set (without point-in-time join since source timestamps are NUMBER type)
@@ -744,7 +786,7 @@ mv = registry.log_model(
 )
 print(f&quot;Model logged: FRAUD_DETECTION_MODEL/V1&quot;)
 print(f&quot;Metrics: AUC={auc_score:.4f}, F1={f1:.4f}&quot;)</code></pre>
-<p>Deploy the model as a service. <code>feature_sources_per_function</code> makes the service look up features from the online store at inference time. Service start takes a few minutes.</p>
+<p>Deploys the model as a service. <code>feature_sources_per_function</code> makes the service look up features from the online store at inference time. Service start takes a few minutes.</p>
 <pre><code class="python"># Deploy the model as a service (CREATE SERVICE was granted by setup.sql)
 session.sql(&quot;USE SCHEMA FRAUD_OFS_DEMO_DB.ML_PIPELINE&quot;).collect()
 
@@ -760,7 +802,7 @@ mv.create_service(
 )
 print(&quot;Model service deployed with automatic feature retrieval.&quot;)
 print(&#x27;Prediction requests only need: {&quot;CUSTOMER_ID&quot;: &quot;CUST_000042&quot;}&#x27;)</code></pre>
-<p>Wait for the service to be ready, then send a prediction request.</p>
+<p>Waits for the service to be ready, then sends a prediction request.</p>
 <pre><code class="python">import time
 import pandas as pd
 
@@ -829,45 +871,30 @@ else:
 
 print(&quot;\nEnd-to-end flow: Entity Key → Online Feature Store → Model Service → Prediction&quot;)</code></pre>
 
-<h2 id="cleanup"><span class="step">11</span>Clean up</h2>
-<p>First run this notebook cell. It deletes the Feature Views and drops the online service and the model service.</p>
-<pre><code class="python"># Clean up: delete feature views first, then drop the online service
-print(&quot;Deleting registered feature views...&quot;)
-for fv_name, fv_version in [(&quot;CUSTOMER_PROFILE_FEATURES&quot;, &quot;V1&quot;), (&quot;CUSTOMER_TXN_AGG&quot;, &quot;V1&quot;), (&quot;TXN_STREAM_VELOCITY&quot;, &quot;V1&quot;)]:
-    try:
-        fs.delete_feature_view(
-            fs.get_feature_view(fv_name, fv_version)
-        )
-        print(f&quot;  Deleted: {fv_name}/{fv_version}&quot;)
-    except Exception as e:
-        print(f&quot;  Skip {fv_name}/{fv_version}: {e}&quot;)
-
-# Now drop the online service (stops the Postgres instance)
-fs.drop_online_service()
-print(&quot;\nOnline service dropped.&quot;)
-
-# Drop the model service
-try:
-    mv.delete_service(&quot;FRAUD_SCORING_SVC&quot;)
-    print(&quot;Model service FRAUD_SCORING_SVC dropped.&quot;)
-except Exception as e:
-    print(f&quot;Model service cleanup: {e}&quot;)
-
-print(&quot;\nTo complete teardown, run scripts/teardown.sql as ACCOUNTADMIN.&quot;)</code></pre>
-<p>Then, in a SQL file in Workspaces, run <a href="https://raw.githubusercontent.com/sfc-gh-nsengupta/vhol-online-feature-store/main/scripts/teardown.sql"><code>teardown.sql</code></a> as <code>ACCOUNTADMIN</code>. It removes the database, warehouse, compute pool, integration and role.</p>
+<h2 id="cleanup"><span class="step">7</span>Clean up</h2>
+<ol>
+  <li>Run the clean-up cell in Section 8 of the notebook (it is the last cell). It deletes the Feature Views and drops the online service and model service.</li>
+  <li>In a SQL file in the workspace, run <code>teardown.sql</code> as <code>ACCOUNTADMIN</code>. It removes the database, warehouses, compute pools, integrations and role.</li>
+  <li>In Snowsight, go to <strong>Settings &gt; Authentication</strong> and delete the PAT you created in step 4.</li>
+</ol>
 <details><summary>Show teardown.sql</summary><pre><code class="sql">-- ============================================================================
 -- VHOL: Online Feature Store with Postgres - Teardown
 -- ============================================================================
 -- Run this AFTER the notebook&#x27;s Clean Up section (which drops the online
 -- service and model service). Run as ACCOUNTADMIN.
+-- Also delete the personal access token you created for the lab in
+-- Snowsight &gt; profile &gt; Settings &gt; Authentication.
 -- ============================================================================
 
 USE ROLE ACCOUNTADMIN;
 
 ALTER COMPUTE POOL IF EXISTS FS_DEMO_INFERENCE_POOL STOP ALL;
+ALTER COMPUTE POOL IF EXISTS FS_DEMO_NOTEBOOK_POOL STOP ALL;
 DROP COMPUTE POOL IF EXISTS FS_DEMO_INFERENCE_POOL;
+DROP COMPUTE POOL IF EXISTS FS_DEMO_NOTEBOOK_POOL;
 
 DROP INTEGRATION IF EXISTS FRAUD_OFS_DEMO_ALLOW_ALL_INTEGRATION;
+DROP INTEGRATION IF EXISTS LAB_GIT_API;
 
 -- Dropping the database also drops its schemas, tables, feature views and network rule
 DROP DATABASE IF EXISTS FRAUD_OFS_DEMO_DB;
@@ -888,12 +915,12 @@ SELECT &#x27;Teardown complete. All lab resources have been removed.&#x27; AS ST
 <h2 id="troubleshoot">Troubleshooting</h2>
 <table>
   <tr><th>Symptom</th><th>Fix</th></tr>
+  <tr><td>Workspace creation cannot reach the repository</td><td>Run step 1 again and check that <code>LAB_GIT_API</code> exists</td></tr>
+  <tr><td>Setup fails with an insufficient privileges error</td><td>Check that you are running <code>setup.sql</code> as <code>ACCOUNTADMIN</code>, then run it again. Re-running is safe.</td></tr>
   <tr><td>Notebook cannot reach the online service, or <code>requests</code> times out</td><td>Attach <code>FRAUD_OFS_DEMO_ALLOW_ALL_INTEGRATION</code> under External access and restart the notebook</td></tr>
-  <tr><td>Role <code>FS_DEMO_ROLE</code> not found or not usable</td><td>Re-run <code>setup.sql</code> as <code>ACCOUNTADMIN</code>, refresh Snowsight and pick the role again</td></tr>
   <tr><td><code>create_online_service</code> says the service already exists</td><td>The cell handles this. Wait for status <code>RUNNING</code>.</td></tr>
   <tr><td>Online reads return 500 right after registering a Feature View</td><td>The online store is still syncing. Wait 30 to 60 seconds and re-run the cell.</td></tr>
-  <tr><td>REST call returns 401</td><td>The PAT is wrong, expired or restricted to another role</td></tr>
-  <tr><td><code>ImportError</code> for <code>snowflake.ml.feature_store</code> classes</td><td>Upgrade <code>snowflake-ml-python</code> to 1.41 or later and restart the notebook</td></tr>
+  <tr><td>REST call returns 401</td><td>The PAT is wrong, expired or restricted to another role. Create a new one in step 4.</td></tr>
 </table>
 
 <h2 id="resources">Resources</h2>
@@ -902,7 +929,6 @@ SELECT &#x27;Teardown complete. All lab resources have been removed.&#x27; AS ST
   <li><a href="https://docs.snowflake.com/en/developer-guide/snowflake-ml/feature-store/overview">Snowflake Feature Store documentation</a></li>
   <li><a href="https://docs.snowflake.com/developer-guide/snowflake-ml/feature-store/online-feature-store-query-api-reference">Query API reference</a> and <a href="https://docs.snowflake.com/developer-guide/snowflake-ml/feature-store/online-feature-store-ingest-api-reference">Ingest API reference</a></li>
   <li><a href="https://docs.snowflake.com/developer-guide/snowflake-ml/inference/real-time-inference-rest-api#label-real-time-inference-online-feature-store-integration">Real-time inference with the Online Feature Store</a></li>
-  <li><a href="https://docs.snowflake.com/developer-guide/snowflake-ml/feature-store/advanced-feature-engineering">Advanced feature engineering (aggregations)</a></li>
   <li><a href="https://docs.snowflake.com/user-guide/programmatic-access-tokens">Programmatic access tokens</a></li>
   <li><a href="https://github.com/Snowflake-Labs/snowflake-feature-store-online-benchmark-kit">Online Feature Store benchmark kit</a></li>
   <li><a href="https://www.snowflake.com/en/developers/guides/intro-to-online-feature-store-with-postgres-in-snowflake/">Original quickstart</a> this lab is adapted from</li>

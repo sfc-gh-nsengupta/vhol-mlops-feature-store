@@ -3,14 +3,19 @@
 -- ============================================================================
 -- Run this AFTER the notebook's Clean Up section (which drops the online
 -- service and model service). Run as ACCOUNTADMIN.
+-- Also delete the personal access token you created for the lab in
+-- Snowsight > profile > Settings > Authentication.
 -- ============================================================================
 
 USE ROLE ACCOUNTADMIN;
 
 ALTER COMPUTE POOL IF EXISTS FS_DEMO_INFERENCE_POOL STOP ALL;
+ALTER COMPUTE POOL IF EXISTS FS_DEMO_NOTEBOOK_POOL STOP ALL;
 DROP COMPUTE POOL IF EXISTS FS_DEMO_INFERENCE_POOL;
+DROP COMPUTE POOL IF EXISTS FS_DEMO_NOTEBOOK_POOL;
 
 DROP INTEGRATION IF EXISTS FRAUD_OFS_DEMO_ALLOW_ALL_INTEGRATION;
+DROP INTEGRATION IF EXISTS LAB_GIT_API;
 
 -- Dropping the database also drops its schemas, tables, feature views and network rule
 DROP DATABASE IF EXISTS FRAUD_OFS_DEMO_DB;
