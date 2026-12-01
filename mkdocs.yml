@@ -1,0 +1,49 @@
+site_name: Online Feature Store lab
+site_description: Snowflake Dev Day APAC virtual hands-on lab, Level 200
+site_url: https://sfc-gh-nsengupta.github.io/vhol-online-feature-store/
+docs_dir: docs
+
+theme:
+  name: material
+  language: en
+  features:
+    - navigation.sections
+    - navigation.tracking
+    - navigation.top
+    - navigation.indexes
+    - content.code.copy
+    - toc.follow
+  palette:
+    - scheme: default
+      primary: light blue
+      accent: light blue
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.highlight
+  - pymdownx.snippets:
+      base_path:
+        - .
+      check_paths: true
+
+nav:
+  - Overview: index.md
+  - Setup:
+      - "1. Allow repository access": steps/01-repo-access.md
+      - "2. Create the Git workspace": steps/02-workspace.md
+      - "3. Run setup.sql": steps/03-setup.md
+      - "4. Create the notebook service": steps/04-notebook-service.md
+  - Lab:
+      - "5. Run the notebook": steps/05-run-notebook.md
+      - "6. Clean up": steps/06-clean-up.md
+  - Troubleshooting: troubleshooting.md
+  - Resources: resources.md
