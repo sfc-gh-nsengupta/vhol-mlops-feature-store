@@ -1,16 +1,15 @@
-# 1. Allow repository access
+# <h1black>Step 1 — </h1black><h1blue>Allow Repository Access</h1blue>
 
-Snowflake needs permission to read the lab repository before it can create a workspace from it. You run this once, as `ACCOUNTADMIN`.
+Snowflake reads the lab repository from GitHub through an API integration. You create it once, as `ACCOUNTADMIN`.
 
-1. In Snowsight, go to **Projects > Workspaces**.
-2. Click **+ Add New**, then choose **SQL File**.
-3. Paste the statement below.
-4. Select **Run All**.
+### <h1sub>Create the Git API Integration</h1sub>
 
-The statement sets its own role, so you do not need to change the role picker.
+!!! action "Create the `LAB_GIT_API` integration in a new SQL file"
 
---8<-- "snippets/git_integration_sql.md"
+    1. In Snowsight, go to **Projects > Workspaces**.
+    2. Select **+ Add New**, then **SQL File**.
+    3. Paste the SQL below, then select **Run All**.
 
-!!! success "Done when"
+    --8<-- "snippets/git_integration_sql.md"
 
-    The result reads `Integration LAB_GIT_API successfully created`.
+**What to expect.** The result reads `Integration LAB_GIT_API successfully created`. The statement sets its own role, so the role picker can stay as it is.

@@ -1,22 +1,35 @@
-site_name: Online Feature Store lab
+site_name: Online Feature Store Lab
 site_description: Snowflake Dev Day APAC virtual hands-on lab, Level 200
 site_url: https://sfc-gh-nsengupta.github.io/vhol-online-feature-store/
+repo_url: https://github.com/sfc-gh-nsengupta/vhol-online-feature-store
+repo_name: vhol-online-feature-store
 docs_dir: docs
 
 theme:
   name: material
   language: en
+  logo: assets/img/logo.png
+  favicon: assets/img/logo.png
   features:
+    - navigation.tabs
+    - navigation.tabs.sticky
     - navigation.sections
-    - navigation.tracking
+    - navigation.footer
     - navigation.top
-    - navigation.indexes
+    - toc.integrate
     - content.code.copy
-    - toc.follow
+    - content.code.annotate
+    - content.tabs.link
   palette:
-    - scheme: default
-      primary: light blue
-      accent: light blue
+    scheme: default
+    primary: light-blue
+    accent: blue
+
+plugins:
+  - search
+  - glightbox
+  - print-site:
+      add_to_navigation: false
 
 markdown_extensions:
   - admonition
@@ -30,20 +43,29 @@ markdown_extensions:
   - pymdownx.tabbed:
       alternate_style: true
   - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
   - pymdownx.snippets:
       base_path:
         - .
       check_paths: true
 
+extra_css:
+  - stylesheets/extra.css
+
 nav:
-  - Overview: index.md
+  - Welcome: index.md
   - Setup:
-      - "1. Allow repository access": steps/01-repo-access.md
-      - "2. Create the Git workspace": steps/02-workspace.md
-      - "3. Run setup.sql": steps/03-setup.md
-      - "4. Create the notebook service": steps/04-notebook-service.md
+      - "Step 1: Allow repository access": steps/01-repo-access.md
+      - "Step 2: Create the Git workspace": steps/02-workspace.md
+      - "Step 3: Run the setup script": steps/03-setup.md
+      - "Step 4: Create the notebook service": steps/04-notebook-service.md
   - Lab:
-      - "5. Run the notebook": steps/05-run-notebook.md
-      - "6. Clean up": steps/06-clean-up.md
-  - Troubleshooting: troubleshooting.md
-  - Resources: resources.md
+      - "Step 5: Run the notebook": steps/05-run-notebook.md
+      - "Step 6: Clean up": steps/06-clean-up.md
+  - Help:
+      - Troubleshooting: troubleshooting.md
+      - Resources: resources.md

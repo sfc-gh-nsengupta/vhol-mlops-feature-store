@@ -1,15 +1,28 @@
-# 6. Clean up
+# <h1black>Step 6 — </h1black><h1blue>Clean Up</h1blue>
 
-The online service and the model service bill while they run. Stop them before you leave.
+Drop the online service and the model service first, then remove the rest of the lab objects.
 
-1. In the notebook, run the cell in **Section 8: Clean Up**. It deletes the Feature Views and drops both services.
+### <h1sub>Drop the Services</h1sub>
 
---8<-- "snippets/nb_39.md"
+!!! action "Delete the Feature Views and drop both services"
 
-2. In a new SQL file in your workspace, paste the statement below and select **Run All**.
+    Run the cell under **8. Clean Up** in the notebook.
 
---8<-- "snippets/teardown_sql.md"
+    ??? abstract "The code"
 
-!!! success "Done when"
+        --8<-- "snippets/nb_37.md"
 
-    The last result reads `Teardown complete. All lab resources have been removed.`
+**What to expect.** The cell prints each deleted Feature View, then `Online service dropped.` and `Model service FRAUD_SCORING_SVC dropped.`
+
+### <h1sub>Remove the Lab Objects</h1sub>
+
+!!! action "Run `scripts/teardown.sql` from your workspace"
+
+    1. In your workspace, open `scripts/teardown.sql`.
+    2. Select **Run All**.
+
+    ??? abstract "The script"
+
+        --8<-- "snippets/teardown_sql.md"
+
+**What to expect.** The last result reads `Teardown complete. All lab resources have been removed.` The script removes the token, the compute pools, both integrations, the database, the warehouse and the role.

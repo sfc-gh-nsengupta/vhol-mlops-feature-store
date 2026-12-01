@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" role="img" aria-labelledby="title desc" font-family="Lato, Helvetica, Arial, sans-serif">
+  <title id="title">Batch and stream feature freshness</title>
+  <desc id="desc">Batch features wait for offline refresh and online synchronization. Stream features move from an ingested event to an online value on a much shorter timescale.</desc>
+  <defs>
+    <linearGradient id="streamGlow" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#29B5E8" stop-opacity=".15"/><stop offset=".7" stop-color="#29B5E8" stop-opacity=".9"/><stop offset="1" stop-color="#11567F" stop-opacity="1"/></linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10Z" fill="#11567F"/></marker>
+    <style>
+      .eyebrow{font-size:14px;font-weight:700;letter-spacing:2px;fill:#29B5E8}.headline{font-size:27px;font-weight:700;fill:#24323D}.label{font-size:17px;font-weight:700;fill:#11567F}.body{font-size:14px;fill:#5B6B77}.mono{font-family:Menlo,Consolas,monospace;font-size:14px;fill:#11567F}.tick{stroke:#11567F;stroke-width:2}.batch{stroke:#11567F;stroke-width:5;stroke-linecap:round}.stream{stroke:url(#streamGlow);stroke-width:10;stroke-linecap:round}.dash{stroke:#29B5E8;stroke-width:2;stroke-dasharray:4 7}.small{font-size:12px;fill:#5B6B77}
+    </style>
+  </defs>
+
+  <text class="eyebrow" x="44" y="42">FRESHNESS</text>
+  <text class="headline" x="44" y="78">Batch and stream feature views have different freshness behavior.</text>
+
+  <!-- Batch -->
+  <text class="label" x="44" y="145">BATCH FEATURE VIEW</text>
+  <text class="body" x="44" y="168">Source data refreshes offline, then synchronizes online.</text>
+  <line class="batch" x1="260" y1="160" x2="1070" y2="160"/>
+  <circle cx="280" cy="160" r="10" fill="#24323D"/>
+  <circle cx="620" cy="160" r="10" fill="#11567F"/>
+  <circle cx="900" cy="160" r="10" fill="#29B5E8"/>
+  <path class="tick" d="M280 135v50M620 135v50M900 135v50"/>
+  <text class="label" x="280" y="208" text-anchor="middle">source changes</text>
+  <text class="label" x="620" y="208" text-anchor="middle">offline value</text>
+  <text class="label" x="900" y="208" text-anchor="middle">online value</text>
+  <path class="dash" d="M280 118 H620"/><text class="mono" x="450" y="108" text-anchor="middle">refresh_freq</text>
+  <path class="dash" d="M620 118 H900"/><text class="mono" x="760" y="108" text-anchor="middle">target_lag</text>
+  <text class="small" x="1070" y="165">read by key</text>
+  <text class="small" x="280" y="236">training history</text>
+  <text class="small" x="900" y="236">latest value per entity key</text>
+
+  <!-- Stream -->
+  <text class="label" x="44" y="338">STREAM FEATURE VIEW</text>
+  <text class="body" x="44" y="361">Events are transformed as they arrive.</text>
+  <path class="stream" d="M260 353 C360 353 390 353 490 353 S720 353 900 353"/>
+  <circle cx="280" cy="353" r="13" fill="#FFFFFF" stroke="#11567F" stroke-width="4"/>
+  <circle cx="600" cy="353" r="9" fill="#29B5E8"/>
+  <circle cx="900" cy="353" r="13" fill="#11567F"/>
+  <text class="label" x="280" y="402" text-anchor="middle">event</text>
+  <text class="label" x="600" y="402" text-anchor="middle">transform</text>
+  <text class="label" x="900" y="402" text-anchor="middle">latest feature value</text>
+  <text class="mono" x="280" y="426" text-anchor="middle">TXN_EVENTS</text>
+  <text class="mono" x="600" y="426" text-anchor="middle">IS_HIGH_AMOUNT</text>
+  <text class="mono" x="900" y="426" text-anchor="middle">CUSTOMER_ID</text>
+  <text class="small" x="600" y="468" text-anchor="middle">end-to-end freshness typically under 200 ms at P50</text>
+</svg>

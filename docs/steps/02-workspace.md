@@ -1,15 +1,22 @@
-# 2. Create the Git workspace
+# <h1black>Step 2 — </h1black><h1blue>Create the Git Workspace</h1blue>
 
-A Git workspace is a copy of the lab repository inside your Snowflake account. You create it once.
+A Git workspace holds a copy of the lab repository in your account. It has the setup script, the notebook and the teardown script.
 
-1. In Snowsight, go to **Projects > Workspaces**.
-2. Open the **Workspaces** menu and select **From Git repository**.
-3. In **Repository URL**, paste `https://github.com/sfc-gh-nsengupta/vhol-online-feature-store`.
-4. Leave the workspace name as it is.
-5. In **API Integration**, select `LAB_GIT_API`.
-6. Under authentication, select **Public repository**.
-7. Select **Create**.
+### <h1sub>Create the Workspace From the Repository</h1sub>
 
-!!! success "Done when"
+!!! action "Create a workspace from the lab repository"
 
-    The workspace shows the `scripts` and `notebooks` folders.
+    1. In Snowsight, go to **Projects > Workspaces**.
+    2. Open the **Workspaces** menu and select **From Git repository**.
+    3. In **Repository URL**, paste this URL.
+
+        ```text
+        https://github.com/sfc-gh-nsengupta/vhol-online-feature-store
+        ```
+
+    4. Keep the default workspace name.
+    5. In **API Integration**, select `LAB_GIT_API`.
+    6. Under authentication, select **Public repository**.
+    7. Select **Create**.
+
+**What to expect.** The workspace opens with the `scripts` and `notebooks` folders in the file list.
