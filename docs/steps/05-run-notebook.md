@@ -242,7 +242,7 @@ The application supplies the entity key. Automated feature retrieval supplies th
 
         --8<-- "snippets/nb_33.md"
 
-**What to expect.** The cell prints `Model service deployed with automatic feature retrieval.`, then `Service is READY!`. If it prints that the service is still starting, wait a minute and run the cell again.
+**What to expect.** The cell prints `Model service deployed with automatic feature retrieval.`, then `Service is RUNNING!`. If it prints that the service is still starting, wait a minute and run the cell again.
 
 !!! action "Get predictions with the customer ID only"
 
