@@ -3,11 +3,12 @@
 -- ============================================================================
 -- Run this AFTER the notebook's Clean Up section (which drops the online
 -- service and model service). Run as ACCOUNTADMIN.
--- Also delete the personal access token you created for the lab in
--- Snowsight > profile > Settings > Authentication.
 -- ============================================================================
 
 USE ROLE ACCOUNTADMIN;
+
+SET MY_USER = (SELECT CURRENT_USER());
+ALTER USER IDENTIFIER($MY_USER) REMOVE PAT IF EXISTS OFS_LAB_TOKEN;
 
 ALTER COMPUTE POOL IF EXISTS FS_DEMO_INFERENCE_POOL STOP ALL;
 ALTER COMPUTE POOL IF EXISTS FS_DEMO_NOTEBOOK_POOL STOP ALL;

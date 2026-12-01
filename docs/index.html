@@ -140,7 +140,9 @@ GRANT USAGE ON INTEGRATION LAB_GIT_API TO ROLE PUBLIC;</code></pre>
 --   Database + schemas   FRAUD_OFS_DEMO_DB (SOURCE_DATA, FEATURE_STORE, ML_PIPELINE)
 --   Compute pools        FS_DEMO_NOTEBOOK_POOL  (runs the notebook)
 --                        FS_DEMO_INFERENCE_POOL (runs the model service at the end)
---   Network rule         FRAUD_OFS_DEMO_ALLOW_ALL_RULE (used by the access integration step)
+--   Network rule         FRAUD_OFS_DEMO_ALLOW_ALL_RULE
+--   Token                OFS_LAB_TOKEN, a PAT restricted to FS_DEMO_ROLE, stored in secret
+--                        FRAUD_OFS_DEMO_DB.SOURCE_DATA.OFS_PAT
 -- ============================================================================
 
 USE ROLE ACCOUNTADMIN;
@@ -202,24 +204,41 @@ CREATE OR REPLACE NETWORK RULE FRAUD_OFS_DEMO_DB.SOURCE_DATA.FRAUD_OFS_DEMO_ALLO
   TYPE = HOST_PORT
   VALUE_LIST = (&#x27;0.0.0.0:443&#x27;, &#x27;0.0.0.0:80&#x27;);
 
+-- Personal access token for the online service REST API, stored in a secret
+-- that the notebook reads. The token value is never printed.
+USE ROLE ACCOUNTADMIN;
+GRANT CREATE SECRET ON SCHEMA FRAUD_OFS_DEMO_DB.SOURCE_DATA TO ROLE ACCOUNTADMIN;
+
+EXECUTE IMMEDIATE $$
+DECLARE
+  tok VARCHAR;
+BEGIN
+  LET my_user VARCHAR := (SELECT CURRENT_USER());
+  ALTER USER IDENTIFIER(:my_user) REMOVE PAT IF EXISTS OFS_LAB_TOKEN;
+  ALTER USER IDENTIFIER(:my_user) ADD PAT OFS_LAB_TOKEN
+    ROLE_RESTRICTION = &#x27;FS_DEMO_ROLE&#x27;
+    DAYS_TO_EXPIRY = 2
+    MINS_TO_BYPASS_NETWORK_POLICY_REQUIREMENT = 1440
+    COMMENT = &#x27;Online Feature Store lab: REST API calls from the notebook&#x27;;
+  tok := (SELECT &quot;token_secret&quot; FROM TABLE(RESULT_SCAN(LAST_QUERY_ID())));
+  EXECUTE IMMEDIATE &#x27;CREATE OR REPLACE SECRET FRAUD_OFS_DEMO_DB.SOURCE_DATA.OFS_PAT TYPE = GENERIC_STRING SECRET_STRING = &#x27;&#x27;&#x27; || :tok || &#x27;&#x27;&#x27;&#x27;;
+  RETURN &#x27;token stored&#x27;;
+END;
+$$;
+
 USE ROLE ACCOUNTADMIN;
 
 CREATE OR REPLACE EXTERNAL ACCESS INTEGRATION FRAUD_OFS_DEMO_ALLOW_ALL_INTEGRATION
   ALLOWED_NETWORK_RULES = (FRAUD_OFS_DEMO_DB.SOURCE_DATA.FRAUD_OFS_DEMO_ALLOW_ALL_RULE)
+  ALLOWED_AUTHENTICATION_SECRETS = (FRAUD_OFS_DEMO_DB.SOURCE_DATA.OFS_PAT)
   ENABLED = TRUE;
 
 GRANT USAGE ON INTEGRATION FRAUD_OFS_DEMO_ALLOW_ALL_INTEGRATION TO ROLE FS_DEMO_ROLE;
 
 SELECT &#x27;Setup complete&#x27; AS STATUS;</code></pre></details>
 
-<h2 id="pat"><span class="step">4</span>Create a Programmatic Access Token</h2>
-<p>The online service REST endpoints authenticate with a PAT. Create it now and keep it open: you paste it into the notebook in step 6.</p>
-<ol>
-  <li>In Snowsight open your profile menu, then <strong>Settings &gt; Authentication</strong>.</li>
-  <li>Under <strong>Programmatic access tokens</strong> click <strong>Generate new token</strong>.</li>
-  <li>Set the role restriction to <code>FS_DEMO_ROLE</code> and copy the token.</li>
-</ol>
-<div class="note">Paste the token only into the notebook cell in step 6, and delete it in step 7. By default a token works for users covered by a network policy. If the REST cells in step 6 return 401 with a correct token, ask your account admin to cover your user with a network policy.</div>
+<h2 id="pat"><span class="step">4</span>Nothing to do for the token</h2>
+<p>Step 3 creates a personal access token restricted to <code>FS_DEMO_ROLE</code> and stores it in the secret <code>FRAUD_OFS_DEMO_DB.SOURCE_DATA.OFS_PAT</code>. The notebook reads it from there, so you never copy or paste it.</p>
 
 <h2 id="notebook"><span class="step">5</span>Create the notebook service</h2>
 <p>Notebook services belong to one user, so each attendee creates their own. In the workspace, open <code>notebooks/online_feature_store_fraud_detection.ipynb</code>. In the top left of the notebook, set the role to <code>FS_DEMO_ROLE</code> and the warehouse to <code>FS_DEMO_WH</code>. Then select <strong>Connect</strong>. The <strong>Connect your notebook</strong> dialog opens:</p>
@@ -232,6 +251,7 @@ SELECT &#x27;Setup complete&#x27; AS STATUS;</code></pre></details>
   <tr><td>Runtime</td><td><strong>v3.0 &middot; Python 3.12</strong>. It ships <code>snowflake-ml-python</code> 2.5.0, which includes the online store.</td></tr>
   <tr><td>Compute pool</td><td><code>FS_DEMO_NOTEBOOK_POOL</code></td></tr>
   <tr><td>External access</td><td><code>FRAUD_OFS_DEMO_ALLOW_ALL_INTEGRATION</code></td></tr>
+  <tr><td>Secrets</td><td>Select <code>FRAUD_OFS_DEMO_DB.SOURCE_DATA.OFS_PAT</code>. The notebook reads the token from it.</td></tr>
 </table>
 <p>Select <strong>Create and connect</strong>. Container Runtime 3 ships <code>snowflake-ml-python</code> 2.5.0. The first notebook cell checks that version and installs <code>h2</code> if it is missing.</p>
 
@@ -268,19 +288,20 @@ except ImportError:
     print(f&quot;h2 {md.version(&#x27;h2&#x27;)} installed&quot;)</code></pre>
 
 <h3>Section 0: connect</h3>
-<p>Paste your PAT from step 4 in place of <code>&lt;your_pat_token&gt;</code> and run the cell.</p>
+<p>Run the cell. It loads the PAT from the secret.</p>
 <pre><code class="python">import os
-
-# Replace with your Programmatic Access Token
-os.environ[&quot;SNOWFLAKE_PAT&quot;] = &quot;&lt;your_pat_token&gt;&quot;
-
 from snowflake.snowpark.context import get_active_session
+from snowflake.snowpark.secrets import get_generic_secret_string
+
+# The token is stored in the secret created by setup.sql. Attach the secret to the notebook service.
+os.environ[&quot;SNOWFLAKE_PAT&quot;] = get_generic_secret_string(&quot;fraud_ofs_demo_db/source_data/ofs_pat&quot;)
 
 session = get_active_session()
 session.sql(&quot;USE ROLE FS_DEMO_ROLE&quot;).collect()
 session.sql(&quot;USE WAREHOUSE FS_DEMO_WH&quot;).collect()
 session.sql(&quot;USE DATABASE FRAUD_OFS_DEMO_DB&quot;).collect()
-print(f&quot;Session ready: {session.get_current_role()} / {session.get_current_database()}&quot;)</code></pre>
+print(f&quot;Session ready: {session.get_current_role()} / {session.get_current_database()}&quot;)
+print(&quot;PAT loaded from secret:&quot;, len(os.environ[&quot;SNOWFLAKE_PAT&quot;]) &gt; 0)</code></pre>
 
 <h3>Section 1: generate data</h3>
 <p>Creates 2,000 customer profiles and 100,000 transactions, about 2% of them fraud, and writes both tables to <code>FRAUD_OFS_DEMO_DB.SOURCE_DATA</code>.</p>
@@ -879,18 +900,19 @@ print(&quot;\nEnd-to-end flow: Entity Key → Online Feature Store → Model Ser
 <ol>
   <li>Run the clean-up cell in Section 8 of the notebook (it is the last cell). It deletes the Feature Views and drops the online service and model service.</li>
   <li>In a SQL file in the workspace, run <code>teardown.sql</code> as <code>ACCOUNTADMIN</code>. It removes the database, warehouses, compute pools, integrations and role.</li>
-  <li>In Snowsight, go to <strong>Settings &gt; Authentication</strong> and delete the PAT you created in step 4.</li>
+  
 </ol>
 <details><summary>Show teardown.sql</summary><pre><code class="sql">-- ============================================================================
 -- VHOL: Online Feature Store with Postgres - Teardown
 -- ============================================================================
 -- Run this AFTER the notebook&#x27;s Clean Up section (which drops the online
 -- service and model service). Run as ACCOUNTADMIN.
--- Also delete the personal access token you created for the lab in
--- Snowsight &gt; profile &gt; Settings &gt; Authentication.
 -- ============================================================================
 
 USE ROLE ACCOUNTADMIN;
+
+SET MY_USER = (SELECT CURRENT_USER());
+ALTER USER IDENTIFIER($MY_USER) REMOVE PAT IF EXISTS OFS_LAB_TOKEN;
 
 ALTER COMPUTE POOL IF EXISTS FS_DEMO_INFERENCE_POOL STOP ALL;
 ALTER COMPUTE POOL IF EXISTS FS_DEMO_NOTEBOOK_POOL STOP ALL;
@@ -924,7 +946,7 @@ SELECT &#x27;Teardown complete. All lab resources have been removed.&#x27; AS ST
   <tr><td>Notebook cannot reach the online service, or <code>requests</code> times out</td><td>Attach <code>FRAUD_OFS_DEMO_ALLOW_ALL_INTEGRATION</code> under External access and restart the notebook</td></tr>
   <tr><td><code>create_online_service</code> says the service already exists</td><td>The cell handles this. Wait for status <code>RUNNING</code>.</td></tr>
   <tr><td>Online reads return 500 right after registering a Feature View</td><td>The online store is still syncing. Wait 30 to 60 seconds and re-run the cell.</td></tr>
-  <tr><td>REST call returns 401</td><td>The PAT is wrong, expired or restricted to another role. Create a new one in step 4. If the PAT is correct, your user may need to be covered by a network policy: ask your account admin.</td></tr>
+  <tr><td>REST call returns 401</td><td>Re-run <code>setup.sql</code> to create a new token, then restart the notebook service so it reloads the secret. If it still fails, your user may need to be covered by a network policy: ask your account admin.</td></tr>
   <tr><td>Online reads fail after the notebook service restarted or suspended</td><td>Installed packages are lost when a service restarts. Run the environment check cell again.</td></tr>
 </table>
 
