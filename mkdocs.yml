@@ -68,4 +68,5 @@ nav:
       - "Step 6: Clean up": steps/06-clean-up.md
   - Help:
       - Troubleshooting: troubleshooting.md
+      - Glossary: glossary.md
       - Resources: resources.md

@@ -13,7 +13,7 @@ The Online Feature Store receives feature data in two ways:
 
 ![The Online Feature Store architecture: source data feeds Feature Views, which synchronize to the offline and online stores for training and low-latency retrieval.](assets/feature-store-architecture.png)
 
-![A feature view serves offline training and online retrieval: the same customer feature definition produces historical values for training and the latest value per entity key in the online store.](assets/online-feature-store.svg)
+![The offline store holds feature values over time for each entity key, for training and offline analysis. The online store holds the latest feature value for each entity key, for low-latency retrieval, and stays in sync with the offline pipeline automatically.](assets/offline-vs-online.svg)
 
 ### <h1sub>The Building Blocks</h1sub>
 

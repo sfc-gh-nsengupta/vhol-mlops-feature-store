@@ -56,6 +56,8 @@ A feature store in Snowflake is a schema, here `FRAUD_OFS_DEMO_DB.FEATURE_STORE`
 
 The online service is a managed serving layer for low-latency online reads. You create it once per feature store, before you register feature views with online serving enabled. `create_online_service` takes the producer role, which creates and operates on feature views, and the consumer role, which reads feature views and entities. This lab uses `FS_DEMO_ROLE` for both. The service exposes an ingest endpoint and a query endpoint.
 
+![The online service is a managed serving layer around the online store, which runs on Snowflake Postgres. Batch features reach the online store from the offline pipeline, synchronized on target_lag. Streamed events are ingested through the ingest endpoint and are also written to the offline store. Applications read features through the query endpoint using the Python SDK, the REST API or real-time model inference.](../assets/online-service.svg)
+
 An entity represents the subject matter of a feature. Feature views are organized by entity, and its join keys are the keys for online reads.
 
 !!! action "Create the feature store and the online service"
@@ -82,14 +84,14 @@ An entity represents the subject matter of a feature. Feature views are organize
 
 A feature view encapsulates a Python or SQL pipeline for transforming raw data into one or more related features. To serve a feature view online, pass an `OnlineConfig` with `enable=True` and `store_type=OnlineStoreType.POSTGRES` when you define it.
 
+The same Feature View definition supports the offline pipeline and online serving. The offline pipeline keeps historical values for training. Online serving keeps the latest value for each entity key.
+
 For a batch feature view, two settings act independently:
 
 - `refresh_freq` controls how often the offline dynamic table refreshes when source data changes.
 - `OnlineConfig.target_lag` controls how often those offline values sync to the online store. The default is 1 minute.
 
 The effective lag from source data to the online store is approximately `refresh_freq + target_lag`.
-
-![Batch feature views move through offline refresh and online synchronization. Stream feature views move from an event to an online value on a much shorter timescale.](../assets/feature-view-flow.svg)
 
 !!! action "Register the customer profile feature view"
 
@@ -133,7 +135,7 @@ The effective lag from source data to the online store is approximately `refresh
 
 ### <h1sub>Section 4: Online Feature Retrieval</h1sub>
 
-Use `read_feature_view` with `store_type="online"` to look up features from the Postgres online store for specific entity keys.
+The read uses the entity key to retrieve the latest value from the online store. The notebook reads a registered Feature View through the Python API.
 
 !!! action "Read features from the online store"
 
@@ -149,7 +151,7 @@ Use `read_feature_view` with `store_type="online"` to look up features from the 
 
 Stream feature views ingest events in real time and serve updated features, with end-to-end freshness typically under 200 ms at P50. Data ingested through the streaming API is also written into the offline store in Snowflake, through a dual-write path.
 
-![A transaction event changes the latest online value for CUST_000042. The stream transformation runs as the event arrives, and the event is also written to Snowflake for training and batch inference.](../assets/stream-ingestion.svg)
+The stream path updates the online value as events arrive. It does not wait for the batch refresh cycle.
 
 `CUSTOMER_TXN_AGG` is a batch feature view. It updates when its offline dynamic table refreshes from `TRANSACTIONS` and then syncs to the online store.
 
@@ -175,7 +177,7 @@ Stream feature views ingest events in real time and serve updated features, with
 
 ### <h1sub>Section 6: REST API</h1sub>
 
-In addition to the Python SDK, the online service exposes REST endpoints for streaming data ingestion and online feature retrieval. These endpoints enable integration with non-Python applications. All REST requests must include an `Authorization` header and set `Content-Type: application/json`. The notebook authenticates with the PAT from **0. Connect**: `Authorization: Snowflake Token="<your_pat_token>"`.
+The REST API exposes the same online serving layer to applications outside the Python SDK. Query requests retrieve online features, and ingest requests send stream events.
 
 !!! action "Print the REST endpoints"
 
@@ -209,11 +211,8 @@ In addition to the Python SDK, the online service exposes REST endpoints for str
 
 ### <h1sub>Section 7: Train, Register and Serve a Model</h1sub>
 
-The Online Feature Store stays integrated with your batch feature pipeline for training, and serves the same feature values at inference time. Here `CUSTOMER_PROFILE_FEATURES` feeds both.
-
-Snowflake real-time inference hosts a model from the Model Registry as a managed service with a dedicated HTTP endpoint. When you pass `feature_sources_per_function` to `create_service()`, the model service fetches any missing feature columns from that feature view in the online store before it invokes the model.
-
-![The prediction request carries only CUSTOMER_ID. The model service retrieves the missing feature columns from CUSTOMER_PROFILE_FEATURES, completes the model input and returns a prediction.](../assets/inference-by-id.svg)
+The application supplies the entity key. Automated feature retrieval supplies the missing feature columns before prediction.
+![An application sends an entity key to a model service. The model service retrieves the missing feature columns from the online store, passes the entity key and features to the model, and returns the prediction to the application.](../assets/online-inference.svg)
 
 !!! action "Generate the training set from the feature view"
 
