@@ -11,7 +11,9 @@ The Online Feature Store receives feature data in two ways:
 - **From the offline store.** Feature values computed in the offline pipeline are synchronized to the online store on a schedule you configure with `target_lag`.
 - **From a stream or request source.** For features that must reflect the latest events or request context, features are computed as events arrive or at request time.
 
-![The same customer feature definition serves two jobs: a historical trail in Snowflake for training and a latest-value snapshot in the managed Postgres online store for low-latency retrieval.](assets/online-feature-store.svg)
+![The Online Feature Store architecture: source data feeds Feature Views, which synchronize to the offline and online stores for training and low-latency retrieval.](assets/feature-store-architecture.png)
+
+![A feature view serves offline training and online retrieval: the same customer feature definition produces historical values for training and the latest value per entity key in the online store.](assets/online-feature-store.svg)
 
 ### <h1sub>The Building Blocks</h1sub>
 
