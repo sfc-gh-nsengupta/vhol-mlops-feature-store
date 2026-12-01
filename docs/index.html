@@ -80,7 +80,7 @@
 
 <h3>Prerequisites</h3>
 <ul>
-  <li>A Snowflake account, not a trial, in an AWS or Azure commercial region</li>
+  <li>A paid Snowflake account in an AWS or Azure commercial region</li>
   <li><code>ACCOUNTADMIN</code> access for steps 1 and 3</li>
 </ul>
 <div class="warn"><strong>Heads up:</strong> the online service is a managed Postgres instance that bills while it runs. Do step 7 when you finish.</div>
@@ -219,7 +219,7 @@ SELECT &#x27;Setup complete&#x27; AS STATUS;</code></pre></details>
   <li>Under <strong>Programmatic access tokens</strong> click <strong>Generate new token</strong>.</li>
   <li>Set the role restriction to <code>FS_DEMO_ROLE</code> and copy the token.</li>
 </ol>
-<div class="note">Do not commit the notebook with the token in it. Delete the token in step 7. A token for a person user is normally accepted only when the user is covered by a network policy. If the REST cells in step 6 return 401 and the token is correct, ask your account admin about this.</div>
+<div class="note">Paste the token only into the notebook cell in step 6, and delete it in step 7. By default a token works for users covered by a network policy. If the REST cells in step 6 return 401 with a correct token, ask your account admin to cover your user with a network policy.</div>
 
 <h2 id="notebook"><span class="step">5</span>Create the notebook service</h2>
 <p>Notebook services belong to one user, so each attendee creates their own. In the workspace, open <code>notebooks/online_feature_store_fraud_detection.ipynb</code>. In the top left of the notebook, set the role to <code>FS_DEMO_ROLE</code> and the warehouse to <code>FS_DEMO_WH</code>. Then select <strong>Connect</strong>. The <strong>Connect your notebook</strong> dialog opens:</p>
@@ -229,7 +229,7 @@ SELECT &#x27;Setup complete&#x27; AS STATUS;</code></pre></details>
   <tr><td>Service name</td><td>Leave the default</td></tr>
   <tr><td>Artifact repositories</td><td>Leave <code>SNOWFLAKE.SNOWPARK.PYPI_SHARED_REPOSITORY</code> selected. The first notebook cell uses it to install one small package.</td></tr>
   <tr><td>Enable distributed compute</td><td>Off</td></tr>
-  <tr><td>Runtime</td><td><strong>v3.0 &middot; Python 3.12</strong>. Do not pick v2.10: it ships an older <code>snowflake-ml-python</code> that does not have the online store.</td></tr>
+  <tr><td>Runtime</td><td><strong>v3.0 &middot; Python 3.12</strong>. It ships <code>snowflake-ml-python</code> 2.5.0, which includes the online store.</td></tr>
   <tr><td>Compute pool</td><td><code>FS_DEMO_NOTEBOOK_POOL</code></td></tr>
   <tr><td>External access</td><td><code>FRAUD_OFS_DEMO_ALLOW_ALL_INTEGRATION</code></td></tr>
 </table>
@@ -239,11 +239,11 @@ SELECT &#x27;Setup complete&#x27; AS STATUS;</code></pre></details>
 <p>Run the notebook top to bottom, one cell at a time.</p>
 
 <h3>Check the environment</h3>
-<p>Run this cell first. It stops with a clear message if the runtime is too old, and installs <code>h2</code> if it is missing. <code>h2</code> is the HTTP/2 package the online feature store client needs for online reads. The install uses the artifact repository you selected in step 5 and does not need a kernel restart. If the notebook service restarts or suspends, installed packages are lost, so run this cell again before continuing.</p>
+<p>Run this cell first. It stops with a clear message if the runtime is too old, and installs <code>h2</code> if it is missing. <code>h2</code> is the HTTP/2 package the online feature store client needs for online reads. The install uses the artifact repository you selected in step 5. When it finishes, continue to the next cell. If the notebook service restarts or suspends, installed packages are lost, so run this cell again before continuing.</p>
 <pre><code class="python"># Check the environment before anything else.
 # 1. snowflake-ml-python must be 2.5.0 or later (runtime v3.0 ships 2.5.0).
 # 2. The online feature store client reads over HTTP/2 and needs the h2 package.
-#    The runtime v3.0 package list does not include it, so it is installed here when missing.
+#    The runtime v3.0 package list omits it, so this cell installs it when it is missing.
 # Run this cell again after the notebook service restarts or suspends.
 import importlib
 import importlib.metadata as md
@@ -371,7 +371,7 @@ fs = FeatureStore(
 )
 print(&quot;Feature Store initialized.&quot;)
 
-# Create Online Service if it doesn&#x27;t exist yet
+# Create the Online Service on the first run
 try:
     create_result = fs.create_online_service(
         producer_role=&quot;FS_DEMO_ROLE&quot;,
@@ -600,7 +600,7 @@ try:
     print(&quot;BEFORE ingestion (TXN_STREAM_VELOCITY):&quot;)
     print(before_stream.to_string())
 except Exception as e:
-    print(f&quot;BEFORE read not yet available (online store syncing): {e}&quot;)
+    print(f&quot;BEFORE read pending (online store syncing): {e}&quot;)
 
 # Ingest a suspicious transaction
 fs.stream_ingest(
@@ -620,17 +620,14 @@ after_stream = fs.read_feature_view(stream_fv_ref, keys=[[&quot;CUST_000042&quot
 print(&quot;\nAFTER ingestion (TXN_STREAM_VELOCITY):&quot;)
 print(after_stream.to_string())
 
-# Note: CUSTOMER_TXN_AGG is a batch-refresh feature view (refresh_freq=&#x27;1m&#x27;).
-# It aggregates from the TRANSACTIONS table, NOT from the TXN_EVENTS stream source.
-# Therefore stream_ingest() does not update it in real time.
-# To see CUSTOMER_TXN_AGG update, insert into TRANSACTIONS table and wait for the next refresh cycle.
+# Note: CUSTOMER_TXN_AGG is a batch-refresh feature view (refresh_freq=&#x27;1m&#x27;) that aggregates from the TRANSACTIONS table.
+# To see it update, insert into the TRANSACTIONS table and wait for the next refresh cycle.
 print(&quot;\nNote: CUSTOMER_TXN_AGG is batch-refreshed from the TRANSACTIONS table (refresh_freq=1m).&quot;)
-print(&quot;It is NOT updated by stream_ingest(). Insert into TRANSACTIONS and wait for refresh.&quot;)</code></pre>
-<p><code>CUSTOMER_TXN_AGG</code> refreshes from the <code>TRANSACTIONS</code> table every minute and is not updated by <code>stream_ingest()</code>. The next cell polls until it reflects the table, which can take up to 3 minutes.</p>
+print(&quot;To update it, insert into TRANSACTIONS and wait for the refresh.&quot;)</code></pre>
+<p><code>CUSTOMER_TXN_AGG</code> refreshes from the <code>TRANSACTIONS</code> table every minute. The next cell polls until it reflects the table, which can take up to 3 minutes.</p>
 <pre><code class="python">import time
 
-# After re-registering CUSTOMER_TXN_AGG with corrected to_timestamp(col, lit(9)),
-# wait for DT refresh + online sync and verify data appears
+# Wait for the dynamic table refresh and the online sync, then print the values
 print(&quot;Waiting for DT refresh + online sync after re-registration (up to 3 min)...&quot;)
 print(&quot;(Online service may return 500 briefly while re-syncing)\n&quot;)
 txn_agg_fv = fs.get_feature_view(&quot;CUSTOMER_TXN_AGG&quot;, &quot;V1&quot;)
@@ -655,10 +652,10 @@ for i in range(18):
             break
         print(f&quot;  [{i}] Online has data but SUM_AMT_1H=0, waiting...&quot;)
     except Exception as e:
-        print(f&quot;  [{i}] Service not ready yet: {type(e).__name__}&quot;)
+        print(f&quot;  [{i}] Service still starting: {type(e).__name__}&quot;)
 else:
-    print(&quot;\nOnline store not fully updated after 3 min.&quot;)
-    print(&quot;This is expected if batch refresh hasn&#x27;t picked up recent inserts yet.&quot;)
+    print(&quot;\nNo values in the online store after 3 min.&quot;)
+    print(&quot;The batch refresh runs every minute. Re-run this cell to check again.&quot;)
     print(&quot;\nFinal offline state:&quot;)
     offline2 = fs.read_feature_view(txn_agg_fv, keys=[[&quot;CUST_000042&quot;]])
     pdf2 = offline2 if hasattr(offline2, &#x27;iloc&#x27;) else offline2.to_pandas()
@@ -732,7 +729,7 @@ curl -s -X POST &quot;$INGEST_URL/api/v1/ingest&quot; \
 <p>Builds a training set from the Feature Views, trains an XGBoost classifier and logs it to the Model Registry.</p>
 <pre><code class="python">from snowflake.snowpark.functions import col, to_timestamp
 
-# Generate training set (without point-in-time join since source timestamps are NUMBER type)
+# Generate the training set with a join on CUSTOMER_ID (the source timestamps are NUMBER type)
 spine_df = session.table(&quot;FRAUD_OFS_DEMO_DB.SOURCE_DATA.TRANSACTIONS&quot;).select(
     col(&quot;CUSTOMER_ID&quot;),
     col(&quot;IS_FRAUD&quot;),
@@ -823,7 +820,7 @@ for i in range(12):
         break
     time.sleep(10)
 else:
-    print(&quot;Service not ready yet. You may need to wait longer and re-run this cell.&quot;)</code></pre>
+    print(&quot;Service is still starting. Wait a minute, then re-run this cell.&quot;)</code></pre>
 <pre><code class="python">import pandas as pd
 import requests, json, os
 
