@@ -213,14 +213,13 @@ GRANT USAGE ON INTEGRATION FRAUD_OFS_DEMO_ALLOW_ALL_INTEGRATION TO ROLE FS_DEMO_
 SELECT &#x27;Setup complete&#x27; AS STATUS;</code></pre></details>
 
 <h2 id="pat"><span class="step">4</span>Create a Programmatic Access Token</h2>
-<p>The online service REST endpoints authenticate with a PAT.</p>
+<p>The online service REST endpoints authenticate with a PAT. Create it now and keep it open: you paste it into the notebook in step 6.</p>
 <ol>
   <li>In Snowsight open your profile menu, then <strong>Settings &gt; Authentication</strong>.</li>
   <li>Under <strong>Programmatic access tokens</strong> click <strong>Generate new token</strong>.</li>
   <li>Set the role restriction to <code>FS_DEMO_ROLE</code> and copy the token.</li>
-  <li>Keep it for step 6, where you paste it into the first cell of the notebook.</li>
 </ol>
-<div class="note">Do not commit the notebook with the token in it. Delete the token in step 7.</div>
+<div class="note">Do not commit the notebook with the token in it. Delete the token in step 7. A token for a person user is normally accepted only when the user is covered by a network policy. If the REST cells in step 6 return 401 and the token is correct, ask your account admin about this.</div>
 
 <h2 id="notebook"><span class="step">5</span>Create the notebook service</h2>
 <p>Notebook services belong to one user, so each attendee creates their own. In the workspace, open <code>notebooks/online_feature_store_fraud_detection.ipynb</code>. In the top left of the notebook, set the role to <code>FS_DEMO_ROLE</code> and the warehouse to <code>FS_DEMO_WH</code>. Then select <strong>Connect</strong>. The <strong>Connect your notebook</strong> dialog opens:</p>
@@ -234,28 +233,19 @@ SELECT &#x27;Setup complete&#x27; AS STATUS;</code></pre></details>
   <tr><td>Compute pool</td><td><code>FS_DEMO_NOTEBOOK_POOL</code></td></tr>
   <tr><td>External access</td><td><code>FRAUD_OFS_DEMO_ALLOW_ALL_INTEGRATION</code></td></tr>
 </table>
-<p>Select <strong>Create and connect</strong>. Container Runtime 3 ships <code>snowflake-ml-python</code> 2.5.0. The first notebook cell checks that version and installs <code>h2</code>, the HTTP/2 package the online feature store client uses for online reads, if it is missing.</p>
+<p>Select <strong>Create and connect</strong>. Container Runtime 3 ships <code>snowflake-ml-python</code> 2.5.0. The first notebook cell checks that version and installs <code>h2</code> if it is missing.</p>
 
 <h2 id="run"><span class="step">6</span>Run the notebook</h2>
 <p>Run the notebook top to bottom, one cell at a time.</p>
 
-<h3>Section 0: connect</h3>
-<p>Paste your PAT from step 4 in place of <code>&lt;your_pat_token&gt;</code> and run the cell.</p>
-<pre><code class="python">import os
-
-# Replace with your Programmatic Access Token
-os.environ[&quot;SNOWFLAKE_PAT&quot;] = &quot;&lt;your_pat_token&gt;&quot;
-
-from snowflake.snowpark.context import get_active_session
-
-session = get_active_session()
-session.sql(&quot;USE ROLE FS_DEMO_ROLE&quot;).collect()
-session.sql(&quot;USE WAREHOUSE FS_DEMO_WH&quot;).collect()
-session.sql(&quot;USE DATABASE FRAUD_OFS_DEMO_DB&quot;).collect()
-print(f&quot;Session ready: {session.get_current_role()} / {session.get_current_database()}&quot;)</code></pre>
-<p>Then run the environment check. It stops with a clear message if the runtime is too old, and installs <code>h2</code> if it is missing.</p>
-<pre><code class="python"># Check the environment: snowflake-ml-python 2.5 or later, plus the HTTP/2 package
-# that the online feature store client uses for online reads.
+<h3>Check the environment</h3>
+<p>Run this cell first. It stops with a clear message if the runtime is too old, and installs <code>h2</code> if it is missing. <code>h2</code> is the HTTP/2 package the online feature store client needs for online reads. The install uses the artifact repository you selected in step 5 and does not need a kernel restart. If the notebook service restarts or suspends, installed packages are lost, so run this cell again before continuing.</p>
+<pre><code class="python"># Check the environment before anything else.
+# 1. snowflake-ml-python must be 2.5.0 or later (runtime v3.0 ships 2.5.0).
+# 2. The online feature store client reads over HTTP/2 and needs the h2 package.
+#    The runtime v3.0 package list does not include it, so it is installed here when missing.
+# Run this cell again after the notebook service restarts or suspends.
+import importlib
 import importlib.metadata as md
 from packaging.version import Version
 
@@ -272,8 +262,25 @@ try:
     print(f&quot;h2 {md.version(&#x27;h2&#x27;)} is installed&quot;)
 except ImportError:
     print(&quot;h2 is missing, installing it...&quot;)
-    get_ipython().system(&quot;pip install h2&quot;)
-    print(&quot;h2 installed&quot;)</code></pre>
+    get_ipython().system(&#x27;pip install &quot;h2&gt;=4.3.0,&lt;5&quot;&#x27;)
+    importlib.invalidate_caches()
+    import h2
+    print(f&quot;h2 {md.version(&#x27;h2&#x27;)} installed&quot;)</code></pre>
+
+<h3>Section 0: connect</h3>
+<p>Paste your PAT from step 4 in place of <code>&lt;your_pat_token&gt;</code> and run the cell.</p>
+<pre><code class="python">import os
+
+# Replace with your Programmatic Access Token
+os.environ[&quot;SNOWFLAKE_PAT&quot;] = &quot;&lt;your_pat_token&gt;&quot;
+
+from snowflake.snowpark.context import get_active_session
+
+session = get_active_session()
+session.sql(&quot;USE ROLE FS_DEMO_ROLE&quot;).collect()
+session.sql(&quot;USE WAREHOUSE FS_DEMO_WH&quot;).collect()
+session.sql(&quot;USE DATABASE FRAUD_OFS_DEMO_DB&quot;).collect()
+print(f&quot;Session ready: {session.get_current_role()} / {session.get_current_database()}&quot;)</code></pre>
 
 <h3>Section 1: generate data</h3>
 <p>Creates 2,000 customer profiles and 100,000 transactions, about 2% of them fraud, and writes both tables to <code>FRAUD_OFS_DEMO_DB.SOURCE_DATA</code>.</p>
@@ -920,7 +927,8 @@ SELECT &#x27;Teardown complete. All lab resources have been removed.&#x27; AS ST
   <tr><td>Notebook cannot reach the online service, or <code>requests</code> times out</td><td>Attach <code>FRAUD_OFS_DEMO_ALLOW_ALL_INTEGRATION</code> under External access and restart the notebook</td></tr>
   <tr><td><code>create_online_service</code> says the service already exists</td><td>The cell handles this. Wait for status <code>RUNNING</code>.</td></tr>
   <tr><td>Online reads return 500 right after registering a Feature View</td><td>The online store is still syncing. Wait 30 to 60 seconds and re-run the cell.</td></tr>
-  <tr><td>REST call returns 401</td><td>The PAT is wrong, expired or restricted to another role. Create a new one in step 4.</td></tr>
+  <tr><td>REST call returns 401</td><td>The PAT is wrong, expired or restricted to another role. Create a new one in step 4. If the PAT is correct, your user may need to be covered by a network policy: ask your account admin.</td></tr>
+  <tr><td>Online reads fail after the notebook service restarted or suspended</td><td>Installed packages are lost when a service restarts. Run the environment check cell again.</td></tr>
 </table>
 
 <h2 id="resources">Resources</h2>
