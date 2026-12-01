@@ -10,21 +10,29 @@ You build a fraud detection workflow on the Snowflake Online Feature Store with 
 
 | Path | Purpose |
 |---|---|
-| `scripts/setup.sql` | Creates the role, warehouse, database, compute pool and external access integration. Run once as `ACCOUNTADMIN` before the notebook. |
-| `notebooks/online_feature_store_fraud_detection.ipynb` | The lab notebook. Starts at synthetic data generation. |
+| `scripts/git_integration.sql` | Step 1. Creates the Git API integration. Run as `ACCOUNTADMIN` in Snowsight. |
+| `scripts/setup.sql` | Step 3. Creates the role, warehouse, database, compute pools, network rule, access integration and the lab token in a secret. Run as `ACCOUNTADMIN` from the Git workspace. |
+| `notebooks/online_feature_store_fraud_detection.ipynb` | The lab notebook. Starts with an environment check. |
 | `scripts/teardown.sql` | Removes everything the lab created. Run as `ACCOUNTADMIN` at the end. |
-| `docs/` | Source of the GitHub Pages instructions site. |
+| `docs/` | Source of the instructions. Code blocks are copied from the notebook and scripts at build time. |
+| `scripts/extract_snippets.py` | Copies the notebook cells and scripts into `snippets/` for the site build. |
+| `.github/workflows/pages.yml` | Builds the site with MkDocs Material and deploys it to GitHub Pages. |
 
-## Quick start
+## Build the site locally
 
-1. Run `scripts/setup.sql` in a Snowsight SQL worksheet as `ACCOUNTADMIN`.
-2. Upload the notebook in Snowsight under Projects > Workspaces, set role `FS_DEMO_ROLE` and warehouse `FS_DEMO_WH`, and attach the `FRAUD_OFS_DEMO_ALLOW_ALL_INTEGRATION` external access integration.
-3. Create a Programmatic Access Token and paste it into the first notebook cell.
-4. Run the notebook top to bottom, then run `scripts/teardown.sql`.
+```bash
+pip install mkdocs-material
+python scripts/extract_snippets.py
+mkdocs serve
+```
 
-Requires a non-trial Snowflake account in an AWS or Azure commercial region and `snowflake-ml-python` 1.41 or later.
+## Requirements
 
-The online service bills while it runs, so always finish with the clean up steps.
+- A paid Snowflake account in an AWS or Azure commercial region.
+- `ACCOUNTADMIN` access for steps 1 and 3.
+- Container Runtime 3 (`snowflake-ml-python` 2.5.0 or later) for the notebook.
+
+The online service bills while it runs, so finish with step 6.
 
 ## Attribution
 
