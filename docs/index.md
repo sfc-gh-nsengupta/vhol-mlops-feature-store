@@ -2,14 +2,29 @@
 
 ### <h1sub>Why Are We Here?</h1sub>
 
-Batch feature views power training and offline analytics, but real-time ML applications need the latest feature values in milliseconds at inference time.
+When you build a machine learning model, it can only make useful predictions from the input data it receives. In machine learning, these inputs are called features. For example, a model could use a customer's account age, transaction count or credit score. Some features come directly from source data. Others are created by transforming, aggregating or time-shifting that data.
 
-Online feature serving stores the latest feature values keyed by entity, so applications can fetch features in milliseconds without running warehouse queries. The Online Feature Store uses a managed Snowflake Postgres serving layer for low-latency reads, typically under 10 ms at P50. It stays integrated with your batch feature pipeline for training, and serves the same feature values at inference time.
+A useful feature is only useful if the model sees it the same way every time. The calculation used to create the feature during training must also be available when the model makes a prediction in production. Otherwise, the model can receive different inputs from the ones it learned from.
 
-The Online Feature Store receives feature data in two ways:
+This is where a feature store helps. It gives data scientists and ML engineers one place to define, maintain and reuse features. Snowflake-managed feature views refresh those definitions from source data. The resulting features can generate training datasets, enrich inference inputs and support online serving.
 
-- **From the offline store.** Feature values computed in the offline pipeline are synchronized to the online store on a schedule you configure with `target_lag`.
-- **From a stream or request source.** For features that must reflect the latest events or request context, features are computed as events arrive or at request time.
+The feature store sits between your data and your model. Raw data arrives from tables, views or streaming sources. Feature definitions turn that data into values for an entity, such as a customer. Historical values can support training. Current values can support inference. The feature store keeps those values tied to the definitions that produced them.
+
+That connection continues through the rest of the ML workflow. You can trace the path from source data, through features and a training dataset, to the model that uses them. Snowflake's Feature Store integrates with the Model Registry and ML Lineage, so the features used by a model remain connected to the model after training.
+
+### <h1sub>Why Online Serving?</h1sub>
+
+Training can use feature history. A live prediction has a different requirement. While the application is waiting for a response, it needs the latest feature values for the entity in that request. A warehouse query is not designed for that serving path.
+
+The **Online Feature Store** provides that path. It keeps the latest value of each feature in a managed Snowflake Postgres serving layer. Applications can retrieve those values with low latency, typically under 10 ms at P50.
+
+The offline and online stores work together. The offline store keeps the history used for training and analysis. The online store keeps the latest values used for serving. Both stores use the same feature definitions.
+
+The online store receives values from the two paths you will try in this lab.
+
+**From the offline pipeline.** A batch feature view refreshes from its source table. Its values then sync to the online store on the `target_lag` you set.
+
+**From a stream.** A stream feature view ingests events as they arrive. Its values reach the online store with end-to-end freshness typically under 200 ms at P50. Each event is also written to the offline store.
 
 ![The Online Feature Store architecture: source data feeds Feature Views, which synchronize to the offline and online stores for training and low-latency retrieval.](assets/feature-store-architecture.png)
 
@@ -17,20 +32,24 @@ The Online Feature Store receives feature data in two ways:
 
 ### <h1sub>The Building Blocks</h1sub>
 
-| Concept | Definition |
-|---|---|
-| **Feature store** | A schema. All feature store objects are stored in it. |
-| **Entity** | A higher-level abstraction that represents the subject matter of a feature. Feature views are organized by entity, and online reads look features up by its join keys. This lab uses `CUSTOMER`, keyed by `CUSTOMER_ID`. |
-| **Feature view** | A Python or SQL pipeline that transforms raw data into one or more related features. All features in a feature view are refreshed from the source data at the same time. |
-| **Online service** | A managed serving layer for low-latency online reads. You create it once per feature store. It lets you ingest data into the online store and read features from it through a REST API. |
-| **Stream source** | The schema for events that are ingested in real time. |
+You will use five ideas throughout the lab.
 
-The Postgres online store supports these capabilities. This lab uses every one except real-time feature views and feature groups.
+**Feature store.** In Snowflake, a feature store is a schema. It is where the feature store objects live.
+
+**Entity.** An entity is the subject a feature describes, such as a customer. Feature views are organized by entity, and online reads use the entity's join keys. In this lab, the entity is `CUSTOMER`, keyed by `CUSTOMER_ID`.
+
+**Feature view.** A feature view contains the Python or SQL pipeline that turns raw data into related features. The features in one view refresh together.
+
+**Online service.** The online service is the managed serving layer for low-latency reads. You create one service for the feature store, then use it to ingest and retrieve feature values through the REST API.
+
+**Stream source.** A stream source defines the schema of the events you ingest in real time.
+
+The Postgres online store supports several ways to build and use features. This lab uses batch online feature views, stream feature views, the REST ingest and query APIs, and real-time model inference. Real-time feature views and feature groups are outside this lab.
 
 | Capability | Description |
 |---|---|
 | Batch online feature views | Serve the latest row per entity key from batch feature views. |
-| Stream feature views | Ingest events in real time and serve updated features with end-to-end freshness typically under 200 ms at P50. Includes stream sources, transformations and backfill. |
+| Stream feature views | Ingest events in real time and serve updated features, with end-to-end freshness typically under 200 ms at P50. Includes stream sources, transformations and backfill. |
 | Real-time feature views | Compute features at query time from request inputs and upstream feature views. |
 | REST ingest and query API | HTTP endpoints for streaming data ingestion and online feature retrieval. |
 | Feature groups | Bundle multiple feature views into one versioned set for online reads and training. |
@@ -38,14 +57,11 @@ The Postgres online store supports these capabilities. This lab uses every one e
 
 ### <h1sub>What You Build</h1sub>
 
-The lab uses synthetic customer and transaction data. On it you:
+The lab uses synthetic customer and transaction data. You will start by creating the feature store and its online service. Then you will register feature views, read the values they produce, and send a new event through the stream path.
 
-1. Create a feature store and its online service.
-2. Register two batch feature views, one of them with time-windowed aggregations, and a stream feature view.
-3. Read the latest feature values from the online store by entity key.
-4. Ingest events and read the updated features.
-5. Query and ingest features through the REST API.
-6. Train a model on a training set from the feature store, and deploy it for real-time inference with online features.
+Once you have seen the feature store working, you will use the REST API to query and ingest features. At the end, you will generate a training set, log a model to the Model Registry and deploy it with automatic feature retrieval. The final request sends a customer ID without feature values. The model service retrieves the missing features from the online store before it makes the prediction.
+
+Each step builds on the previous one, so run them in order.
 
 ### <h1sub>The Lab Environment</h1sub>
 
@@ -61,15 +77,15 @@ You run the whole lab in [Snowsight](https://docs.snowflake.com/en/user-guide/ui
 
 ### <h1sub>Lab Exercise</h1sub>
 
-Run the steps in order. Each action ends with a **What to expect** check. When the check matches your screen, move on.
+Run the steps in order, because each one builds on the last. Each action ends with a **What to expect** check. When the check matches your screen, move on.
 
 <div class="grid cards" markdown>
 
--   :material-source-branch: **[Step 1: Allow repository access](steps/01-repo-access.md)**
+-   :material-account-plus: **[Step 1: Create and activate your account](steps/01-repo-access.md)**
 
     ---
 
-    Run one SQL statement so Snowflake can read the lab repository.
+    Create the Snowflake trial account and allow Snowflake to read the lab repository.
 
 -   :material-folder-open: **[Step 2: Create the Git workspace](steps/02-workspace.md)**
 

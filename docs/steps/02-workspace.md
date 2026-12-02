@@ -1,6 +1,6 @@
 # <h1black>Step 2 — </h1black><h1blue>Create the Git Workspace</h1blue>
 
-A Git workspace holds a copy of the lab repository in your account. It has the setup script, the notebook and the teardown script.
+You have an account and repository access now. A Git workspace brings the lab files into Snowsight, where you can run the setup scripts and open the notebook.
 
 ### <h1sub>Create the Workspace From the Repository</h1sub>
 

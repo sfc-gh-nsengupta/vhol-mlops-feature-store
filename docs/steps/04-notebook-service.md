@@ -1,6 +1,6 @@
 # <h1black>Step 4 — </h1black><h1blue>Create the Notebook Service</h1blue>
 
-A notebook service runs the notebook on Container Runtime. Each attendee creates their own.
+The notebook runs as a notebook service on **Container Runtime**. Snowflake runs the Python code on a compute pool, so the notebook gets the packages and processing capacity it needs without any local setup. Each attendee creates their own service.
 
 ### <h1sub>Connect the Notebook</h1sub>
 
@@ -27,4 +27,4 @@ A notebook service runs the notebook on Container Runtime. Each attendee creates
 
 **What to expect.** The notebook shows as connected to `FS_DEMO_NOTEBOOK_POOL`. The first connection takes a few minutes while the compute pool starts.
 
-The Online Feature Store needs `snowflake-ml-python` 2.5 or later. Runtime v3.0 ships 2.5.0. The first notebook cell adds the `feature-store` extra for online reads.
+The runtime matters for the lab. The Online Feature Store needs `snowflake-ml-python` 2.5 or later, and runtime v3.0 ships version 2.5.0. The first notebook cell adds the `feature-store` extra for online reads.

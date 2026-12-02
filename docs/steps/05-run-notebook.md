@@ -10,7 +10,7 @@ Run the cells in order, one at a time, in `notebooks/online_feature_store_fraud_
 
     Run the first code cell in the notebook.
 
-    ??? abstract "The code"
+    ???+ abstract "The code"
 
         --8<-- "snippets/nb_01.md"
 
@@ -20,7 +20,7 @@ Run the cells in order, one at a time, in `notebooks/online_feature_store_fraud_
 
     Run the cell under **0. Connect**.
 
-    ??? abstract "The code"
+    ???+ abstract "The code"
 
         --8<-- "snippets/nb_03.md"
 
@@ -34,7 +34,7 @@ The feature views in this lab read from two source tables: `CUSTOMER_PROFILES` a
 
     Run the first cell under **1. Generate Synthetic Data**.
 
-    ??? abstract "The code"
+    ???+ abstract "The code"
 
         --8<-- "snippets/nb_05.md"
 
@@ -44,7 +44,7 @@ The feature views in this lab read from two source tables: `CUSTOMER_PROFILES` a
 
     Run the next cell.
 
-    ??? abstract "The code"
+    ???+ abstract "The code"
 
         --8<-- "snippets/nb_06.md"
 
@@ -64,7 +64,7 @@ An entity represents the subject matter of a feature. Feature views are organize
 
     Run the first cell under **2. Initialize Feature Store and Online Service**.
 
-    ??? abstract "The code"
+    ???+ abstract "The code"
 
         --8<-- "snippets/nb_08.md"
 
@@ -74,7 +74,7 @@ An entity represents the subject matter of a feature. Feature views are organize
 
     Run the next cell.
 
-    ??? abstract "The code"
+    ???+ abstract "The code"
 
         --8<-- "snippets/nb_09.md"
 
@@ -97,7 +97,7 @@ The effective lag from source data to the online store is approximately `refresh
 
     Run the first cell under **3. Register Feature Views**.
 
-    ??? abstract "The code"
+    ???+ abstract "The code"
 
         --8<-- "snippets/nb_11.md"
 
@@ -107,7 +107,7 @@ The effective lag from source data to the online store is approximately `refresh
 
     Run the cell under **3.2 Time-Windowed Aggregation Feature View**.
 
-    ??? abstract "The code"
+    ???+ abstract "The code"
 
         --8<-- "snippets/nb_13.md"
 
@@ -117,7 +117,7 @@ The effective lag from source data to the online store is approximately `refresh
 
     Run the first cell under **3.3 Stream Feature View: Transaction Velocity**.
 
-    ??? abstract "The code"
+    ???+ abstract "The code"
 
         --8<-- "snippets/nb_15.md"
 
@@ -127,7 +127,7 @@ The effective lag from source data to the online store is approximately `refresh
 
     Run the next cell.
 
-    ??? abstract "The code"
+    ???+ abstract "The code"
 
         --8<-- "snippets/nb_16.md"
 
@@ -141,7 +141,7 @@ The read uses the entity key to retrieve the latest value from the online store.
 
     Run the cell under **4. Online Feature Retrieval**.
 
-    ??? abstract "The code"
+    ???+ abstract "The code"
 
         --8<-- "snippets/nb_18.md"
 
@@ -159,7 +159,7 @@ The stream path updates the online value as events arrive. It does not wait for 
 
     Run the first cell under **5. Stream Ingestion**.
 
-    ??? abstract "The code"
+    ???+ abstract "The code"
 
         --8<-- "snippets/nb_21.md"
 
@@ -169,7 +169,7 @@ The stream path updates the online value as events arrive. It does not wait for 
 
     Run the cell under **Batch Feature View Update Verification**.
 
-    ??? abstract "The code"
+    ???+ abstract "The code"
 
         --8<-- "snippets/nb_23.md"
 
@@ -183,7 +183,7 @@ The REST API exposes the same online serving layer to applications outside the P
 
     Run the first cell under **6. REST API: Query and Ingest**.
 
-    ??? abstract "The code"
+    ???+ abstract "The code"
 
         --8<-- "snippets/nb_25.md"
 
@@ -193,7 +193,7 @@ The REST API exposes the same online serving layer to applications outside the P
 
     Run the next cell.
 
-    ??? abstract "The code"
+    ???+ abstract "The code"
 
         --8<-- "snippets/nb_26.md"
 
@@ -203,7 +203,7 @@ The REST API exposes the same online serving layer to applications outside the P
 
     Run the next cell.
 
-    ??? abstract "The code"
+    ???+ abstract "The code"
 
         --8<-- "snippets/nb_27.md"
 
@@ -218,7 +218,7 @@ The application supplies the entity key. Automated feature retrieval supplies th
 
     Run the first cell under **7. Model Training and Registry Integration**.
 
-    ??? abstract "The code"
+    ???+ abstract "The code"
 
         --8<-- "snippets/nb_30.md"
 
@@ -228,7 +228,7 @@ The application supplies the entity key. Automated feature retrieval supplies th
 
     Run the next cell.
 
-    ??? abstract "The code"
+    ???+ abstract "The code"
 
         --8<-- "snippets/nb_31.md"
 
@@ -238,7 +238,7 @@ The application supplies the entity key. Automated feature retrieval supplies th
 
     Run the cell under **Deploy with Automatic Feature Retrieval**.
 
-    ??? abstract "The code"
+    ???+ abstract "The code"
 
         --8<-- "snippets/nb_33.md"
 
@@ -248,7 +248,7 @@ The application supplies the entity key. Automated feature retrieval supplies th
 
     Run the next cell.
 
-    ??? abstract "The code"
+    ???+ abstract "The code"
 
         --8<-- "snippets/nb_35.md"
 

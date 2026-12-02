@@ -59,7 +59,7 @@ extra_css:
 nav:
   - Welcome: index.md
   - Setup:
-      - "Step 1: Allow repository access": steps/01-repo-access.md
+      - "Step 1: Create and activate your account": steps/01-repo-access.md
       - "Step 2: Create the Git workspace": steps/02-workspace.md
       - "Step 3: Run the setup script": steps/03-setup.md
       - "Step 4: Create the notebook service": steps/04-notebook-service.md
