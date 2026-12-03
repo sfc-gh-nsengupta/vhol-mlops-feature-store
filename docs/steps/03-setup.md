@@ -1,10 +1,9 @@
 # <h1black>Step 3 — </h1black><h1blue>Run the Setup Script</h1blue>
 
-The notebook needs somewhere to store data, somewhere to run, and permission to use both. The setup script creates those resources in one pass, as `ACCOUNTADMIN`. After it runs, the rest of the lab works under one role, `FS_DEMO_ROLE`.
+The notebook needs somewhere to store data, somewhere to run, and permission to use both. The setup script creates those resources in one pass, as `ACCOUNTADMIN`. The rest of the lab runs as `ACCOUNTADMIN` too, so there is no second role to set up.
 
 The script creates:
 
-- the role `FS_DEMO_ROLE`, and grants it to you
 - the warehouse `FS_DEMO_WH`, which runs the SQL in the notebook
 - the database `FRAUD_OFS_DEMO_DB`, with the schemas `SOURCE_DATA`, `FEATURE_STORE` and `ML_PIPELINE`
 - two compute pools: one for the notebook, and one for the model service you deploy in Step 5

@@ -24,7 +24,7 @@ Run the cells in order, one at a time, in `notebooks/online_feature_store_fraud_
 
         --8<-- "snippets/nb_03.md"
 
-**What to expect.** The cell prints `Session ready: FS_DEMO_ROLE / FRAUD_OFS_DEMO_DB`. It also creates a programmatic access token (PAT) and sets it as the `SNOWFLAKE_PAT` environment variable. The REST calls in Sections 6 and 7 authenticate with it. The token stays in memory.
+**What to expect.** The cell prints `Session ready: ACCOUNTADMIN / FRAUD_OFS_DEMO_DB`. It also creates a programmatic access token (PAT) and sets it as the `SNOWFLAKE_PAT` environment variable. The REST calls in Sections 6 and 7 authenticate with it. The token stays in memory.
 
 ### <h1sub>Section 1: Generate Synthetic Data</h1sub>
 
@@ -54,7 +54,7 @@ The feature views in this lab read from two source tables: `CUSTOMER_PROFILES` a
 
 A feature store in Snowflake is a schema, here `FRAUD_OFS_DEMO_DB.FEATURE_STORE`. You create it the same way as an offline feature store. Online serving needs no feature-store-level setting.
 
-The online service is a managed serving layer for low-latency online reads. You create it once per feature store, before you register feature views with online serving enabled. `create_online_service` takes the producer role, which creates and operates on feature views, and the consumer role, which reads feature views and entities. This lab uses `FS_DEMO_ROLE` for both. The service exposes an ingest endpoint and a query endpoint.
+The online service is a managed serving layer for low-latency online reads. You create it once per feature store, before you register feature views with online serving enabled. `create_online_service` takes the producer role, which creates and operates on feature views, and the consumer role, which reads feature views and entities. This lab uses `ACCOUNTADMIN` for both. The service exposes an ingest endpoint and a query endpoint.
 
 ![The online service is a managed serving layer around the online store, which runs on Snowflake Postgres. Batch features reach the online store from the offline pipeline, synchronized on target_lag. Streamed events are ingested through the ingest endpoint and are also written to the offline store. Applications read features through the query endpoint using the Python SDK, the REST API or real-time model inference.](../assets/online-service.svg)
 

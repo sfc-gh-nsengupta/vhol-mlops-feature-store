@@ -7,7 +7,7 @@ The notebook runs as a notebook service on **Container Runtime**. Snowflake runs
 !!! action "Open the notebook and set its role and warehouse"
 
     1. In your workspace, open `notebooks/online_feature_store_fraud_detection.ipynb`.
-    2. At the top left of the notebook, set the role to `FS_DEMO_ROLE` and the warehouse to `FS_DEMO_WH`.
+    2. At the top left of the notebook, set the role to `ACCOUNTADMIN` and the warehouse to `FS_DEMO_WH`.
     3. Select **Connect**. The **Connect your notebook** dialog opens.
 
 !!! action "Create the service in the Connect your notebook dialog"

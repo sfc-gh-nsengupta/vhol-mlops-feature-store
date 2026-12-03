@@ -69,7 +69,7 @@ You run the lab in [Snowsight](https://docs.snowflake.com/en/user-guide/ui-snows
 
 !!! info "Your lab objects"
 
-    - **Role**: `FS_DEMO_ROLE`
+    - **Role**: `ACCOUNTADMIN`
     - **Warehouse**: `FS_DEMO_WH`
     - **Database**: `FRAUD_OFS_DEMO_DB`
     - **Schemas**: `SOURCE_DATA`, `FEATURE_STORE`, `ML_PIPELINE`
