@@ -26,6 +26,8 @@ Run the cells in order, one at a time, in `notebooks/online_feature_store_fraud_
 
 **What to expect.** The cell prints `Session ready: ACCOUNTADMIN / FRAUD_OFS_DEMO_DB`. It also creates a programmatic access token (PAT) and sets it as the `SNOWFLAKE_PAT` environment variable. The REST calls in Sections 6 and 7 authenticate with it. The token stays in memory.
 
+**Why the cell sets the timezone to UTC.** The Feature Store cuts its pre-aggregated time tiles at UTC boundaries, but it resolves a window such as "the last 24 hours" in your session timezone. When the two differ, the window edges and the tile edges don't line up, and a rolling feature can be wrong. Without this line the Feature Store prints a warning that your session isn't in UTC.
+
 ### <h1sub>Section 1: Explore the Source Data</h1sub>
 
 The feature views in this lab read from two source tables: `CUSTOMER_PROFILES` and `TRANSACTIONS`. Both are already loaded in `FRAUD_OFS_DEMO_DB.SOURCE_DATA`, so you start by looking at what is in them.
@@ -153,7 +155,7 @@ Stream feature views ingest events in real time and serve updated features, with
 
 The stream path updates the online value as events arrive. It does not wait for the batch refresh cycle.
 
-`CUSTOMER_TXN_AGG` is a batch feature view. It updates when its offline dynamic table refreshes from `TRANSACTIONS` and then syncs to the online store.
+`CUSTOMER_TXN_AGG` is a batch feature view. It recomputes its rolling aggregates from `TRANSACTIONS` on `refresh_freq`, then syncs them to the online store on `target_lag`. A new row therefore takes about `refresh_freq + target_lag` to appear online, which is roughly two minutes here. Compare that with the seconds the stream path needs. The two paths trade freshness for different things: the stream path updates a feature as each event arrives, while the batch path recomputes from the full table.
 
 !!! action "Ingest a transaction event and read it back"
 
@@ -173,7 +175,7 @@ The stream path updates the online value as events arrive. It does not wait for 
 
         --8<-- "snippets/nb_23.md"
 
-**What to expect.** The cell reads the offline store, then polls the online store for up to 3 minutes until it prints `Online store updated` with the windowed values for `CUST_000042`. The view uses `refresh_freq="1m"` and the default `target_lag` of 1 minute, so the online values trail the source by about two minutes. If the cell times out, run it again.
+**What to expect.** The cell inserts the $5,000 transaction into `TRANSACTIONS`, reads the offline store, then polls the online store for up to 3 minutes until it prints `Online store updated` with the windowed values for `CUST_000042`. The stream event from the previous cell never reaches this table, which is why the cell inserts the row itself. The view uses `refresh_freq="1m"` and the default `target_lag` of 1 minute, so the online values trail the source by about two minutes. If the cell times out, run it again.
 
 ### <h1sub>Section 6: REST API</h1sub>
 
