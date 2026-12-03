@@ -57,7 +57,7 @@ The Postgres online store supports several ways to build and use features. This 
 
 ### <h1sub>What You Build</h1sub>
 
-The lab uses synthetic customer and transaction data. You will start by creating the feature store and its online service. Then you will register feature views, read the values they produce, and send a new event through the stream path.
+The lab uses synthetic customer and transaction data that the event environment loads before you begin. You will start by creating the feature store and its online service. Then you will register feature views, read the values they produce, and send a new event through the stream path.
 
 Once you have seen the feature store working, you will use the REST API to query and ingest features. At the end, you will generate a training set, log a model to the Model Registry and deploy it with automatic feature retrieval. The final request sends a customer ID without feature values. The model service retrieves the missing features from the online store before it makes the prediction.
 
@@ -65,7 +65,7 @@ Each step builds on the previous one, so run them in order.
 
 ### <h1sub>The Lab Environment</h1sub>
 
-You run the whole lab in [Snowsight](https://docs.snowflake.com/en/user-guide/ui-snowsight), as a user with `ACCOUNTADMIN`. The setup script creates these objects.
+You run the lab in [Snowsight](https://docs.snowflake.com/en/user-guide/ui-snowsight) using the account and workspace provisioned through the DataOps event process. You do not run a setup script.
 
 !!! info "Your lab objects"
 
@@ -77,45 +77,21 @@ You run the whole lab in [Snowsight](https://docs.snowflake.com/en/user-guide/ui
 
 ### <h1sub>Lab Exercise</h1sub>
 
-Run the steps in order, because each one builds on the last. Each action ends with a **What to expect** check. When the check matches your screen, move on.
+Redeem your event account through the DataOps process, then open the workspace and run the notebook. The account redemption instructions will be added here when the event flow is finalized.
 
 <div class="grid cards" markdown>
 
--   :material-account-plus: **[Step 1: Create and activate your account](steps/01-repo-access.md)**
+-   :material-account-plus: **[Redeem your event account](steps/01-repo-access.md)**
 
     ---
 
-    Create the Snowflake trial account and allow Snowflake to read the lab repository.
+    Follow the event-specific account redemption process, then return here to continue.
 
--   :material-folder-open: **[Step 2: Create the Git workspace](steps/02-workspace.md)**
-
-    ---
-
-    Copy the lab repository into a workspace in your account.
-
--   :material-database-cog: **[Step 3: Run the setup script](steps/03-setup.md)**
+-   :material-notebook: **[Run the notebook](steps/05-run-notebook.md)**
 
     ---
 
-    Create the role, warehouse, database, compute pools and access integration.
-
--   :material-server: **[Step 4: Create the notebook service](steps/04-notebook-service.md)**
-
-    ---
-
-    Connect the notebook to Container Runtime.
-
--   :material-notebook: **[Step 5: Run the notebook](steps/05-run-notebook.md)**
-
-    ---
-
-    Build the feature store, serve features online and deploy a model with online features.
-
--   :material-broom: **[Step 6: Clean up](steps/06-clean-up.md)**
-
-    ---
-
-    Drop the services and remove every lab object.
+    Open the provisioned workspace and build the online feature store.
 
 </div>
 

@@ -1,8 +1,8 @@
 -- ============================================================================
 -- VHOL: Online Feature Store with Postgres - Environment Setup
 -- ============================================================================
--- Run this whole script ONCE, as ACCOUNTADMIN, from the Git workspace.
--- Select all, then Run All. The last result reads "Setup complete".
+-- Run this whole script ONCE, as ACCOUNTADMIN. Select all, then Run All.
+-- The last result reads "Setup complete".
 --
 -- It creates:
 --   Role                 FS_DEMO_ROLE
