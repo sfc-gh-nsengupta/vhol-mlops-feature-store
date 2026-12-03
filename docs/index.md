@@ -23,7 +23,6 @@ It is a Level 200 lab, for Snowflake Dev Day APAC. You run it in a Snowflake acc
 
 - A computer with a web browser
 - The email address you register with for the event, to receive your account details
-- A way to set up [multi-factor authentication](https://docs.snowflake.com/en/user-guide/security-mfa) when you first sign in: a **passkey**, an authenticator app or Duo
 - Basic knowledge of Python and SQL
 - Familiarity with machine learning concepts, such as features, training and inference
 

@@ -40,17 +40,12 @@ After you sign in, the event page moves to **Event instructions**.
 
     ![The event instructions page, showing the Snowflake account URL, username and password. The values are hidden in this picture.](assets/dataops-event-instructions.png){ width="640" }
 
-### <h1sub>Step 1.4: Sign in to Snowflake for the First Time</h1sub>
-
-The first time you sign in, Snowflake asks you to set up [**multi-factor authentication (MFA)**](https://docs.snowflake.com/en/user-guide/security-mfa). **MFA is required** for this account.
+### <h1sub>Step 1.4: Sign in to Snowflake</h1sub>
 
 !!! action "Sign in to your Snowflake account"
 
     1. Open the account URL from the event page.
     2. Sign in with the username and the password shown on the event page.
-    3. On **Set up MFA**, choose **Passkey**, **Authenticator** or **Duo**, then follow the prompts. Snowflake [recommends **passkeys**](https://docs.snowflake.com/en/user-guide/security-mfa) for their security and usability.
-
-    ![The Set up MFA screen, offering Passkey, Authenticator and Duo.](assets/snowflake-mfa-setup.png){ width="480" }
 
 **What to expect.** Snowsight opens in your new account, with `ACCOUNTADMIN` as your role. Everything the lab needs is already there.
 

@@ -12,7 +12,6 @@
 | [Snowflake Model Registry](https://docs.snowflake.com/en/developer-guide/snowflake-ml/model-registry/overview) | Logging, versioning and serving models. |
 | [Programmatic access tokens](https://docs.snowflake.com/en/user-guide/programmatic-access-tokens) | The token the notebook creates for the REST calls. |
 | [Compute setup for notebooks in Workspaces](https://docs.snowflake.com/en/user-guide/ui-snowsight/notebooks-in-workspaces/notebooks-in-workspaces-compute-setup) | Notebook services, compute pools, idle timeout and credit usage. |
-| [Multi-factor authentication](https://docs.snowflake.com/en/user-guide/security-mfa) | The MFA methods Snowflake supports. |
 
 ### <h1sub>Guides and code</h1sub>
 
