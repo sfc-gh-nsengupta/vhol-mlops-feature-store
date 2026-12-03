@@ -1,4 +1,4 @@
-import json, pathlib, re
+import json, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 NB = ROOT / "notebooks" / "online_feature_store_fraud_detection.ipynb"
@@ -19,13 +19,5 @@ for i, cell in enumerate(nb["cells"]):
         continue
     code = "".join(cell["source"])
     (OUT / f"nb_{i:02d}.md").write_text(fence("python", code))
-
-curl_cell = "".join(nb["cells"][28]["source"])
-curl = re.search(r"```bash\n(.*?)```", curl_cell, re.S).group(1)
-(OUT / "curl.md").write_text(fence("bash", curl))
-
-for name, lang in [("setup.sql", "sql"), ("git_integration.sql", "sql"), ("teardown.sql", "sql")]:
-    code = (ROOT / "scripts" / name).read_text()
-    (OUT / (name.replace(".", "_") + ".md")).write_text(fence(lang, code))
 
 print(sorted(p.name for p in OUT.glob("*.md")))

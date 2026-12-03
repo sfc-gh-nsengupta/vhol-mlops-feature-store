@@ -131,31 +131,50 @@ body {
   --md-admonition-icon--action: url('data:image/svg+xml;charset=utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M7 2.5v14.2l3.3-3.1 2.1 5.9 2.6-1-2.2-5.8 4.6-.3z"/></svg>');
 }
 
+/* Routine actions stay in the document flow. Headings, numbering and bold
+   controls provide the hierarchy; callouts are reserved for exceptions. */
 .md-typeset .admonition.action,
 .md-typeset details.action {
-  border-color: #29B5E8;
-  border-left-width: 4px;
+  margin: 1.2rem 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
   box-shadow: none;
+  background: transparent;
 }
 
 .md-typeset .action > .admonition-title,
 .md-typeset .action > summary {
-  background-color: rgba(41, 181, 232, 0.10);
+  margin: 0 0 0.55rem;
+  padding: 0;
+  background: transparent;
+  font-size: 1rem;
+  line-height: 1.45;
   font-weight: 700;
-  color: #11567F;
+  color: #24323D;
 }
 
 .md-typeset .action > .admonition-title::before,
-.md-typeset .action > summary::before {
-  background-color: #29B5E8;
-  -webkit-mask-image: var(--md-admonition-icon--action);
-          mask-image: var(--md-admonition-icon--action);
+.md-typeset .action > summary::before,
+.md-typeset .action > .admonition-title::after,
+.md-typeset .action > summary::after {
+  display: none;
+}
+
+.md-typeset .action {
+  font-size: 1rem;
+  line-height: 1.55;
 }
 
 .md-typeset .action > .highlight,
 .md-typeset .action > details {
-  margin-left: 0.4rem;
-  margin-right: 0.4rem;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.md-typeset .action > details {
+  border-color: #E6EEF2;
+  box-shadow: none;
 }
 
 /* The collapsed code inside an action box reads as part of the action. */

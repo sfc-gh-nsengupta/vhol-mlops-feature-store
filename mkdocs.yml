@@ -13,7 +13,6 @@ theme:
   features:
     - navigation.tabs
     - navigation.tabs.sticky
-    - navigation.sections
     - navigation.footer
     - navigation.top
     - toc.integrate
@@ -58,13 +57,7 @@ extra_css:
 
 nav:
   - Welcome: index.md
-  - Setup:
-      - "Step 1: Get your lab account": steps/01-account.md
-      - "Step 2: Open the lab workspace": steps/02-workspace.md
-  - Lab:
-      - "Step 3: Run the notebook": steps/03-run-notebook.md
-      - "Step 4: Clean up": steps/04-clean-up.md
-  - Help:
-      - Troubleshooting: troubleshooting.md
-      - Glossary: glossary.md
-      - Resources: resources.md
+  - Setup: setup.md
+  - Lab: lab.md
+  - Clean up: clean-up.md
+  - References: references.md
