@@ -65,7 +65,7 @@ Each step builds on the previous one, so run them in order.
 
 ### <h1sub>The Lab Environment</h1sub>
 
-You run the lab in [Snowsight](https://docs.snowflake.com/en/user-guide/ui-snowsight) using the account and workspace provisioned through the DataOps event process. You do not run a setup script.
+You run the lab in [Snowsight](https://docs.snowflake.com/en/user-guide/ui-snowsight), in a Snowflake account created for you through [DataOps.live](https://dataops.live). The account comes ready for the lab: the data is loaded, the workspace holds the notebook, and you work as `ACCOUNTADMIN` from the start. You don't run a setup script.
 
 !!! info "Your lab objects"
 
@@ -74,24 +74,37 @@ You run the lab in [Snowsight](https://docs.snowflake.com/en/user-guide/ui-snows
     - **Database**: `FRAUD_OFS_DEMO_DB`
     - **Schemas**: `SOURCE_DATA`, `FEATURE_STORE`, `ML_PIPELINE`
     - **Compute pools**: `FS_DEMO_NOTEBOOK_POOL`, `FS_DEMO_INFERENCE_POOL`
+    - **Workspace**: `vhol-online-feature-store`
 
 ### <h1sub>Lab Exercise</h1sub>
 
-Redeem your event account through the DataOps process, then open the workspace and run the notebook. The account redemption instructions will be added here when the event flow is finalized.
+Run the steps in order, because each one builds on the last. Each action ends with a **What to expect** check. When the check matches your screen, move on.
 
 <div class="grid cards" markdown>
 
--   :material-account-plus: **[Redeem your event account](steps/01-repo-access.md)**
+-   :material-account-plus: **[Step 1: Get your lab account](steps/01-account.md)**
 
     ---
 
-    Follow the event-specific account redemption process, then return here to continue.
+    Register for the event on DataOps.live, then sign in to your Snowflake account.
 
--   :material-notebook: **[Run the notebook](steps/05-run-notebook.md)**
+-   :material-folder-open: **[Step 2: Open the lab workspace](steps/02-workspace.md)**
 
     ---
 
-    Open the provisioned workspace and build the online feature store.
+    Open the notebook and connect it to Container Runtime.
+
+-   :material-notebook: **[Step 3: Run the notebook](steps/03-run-notebook.md)**
+
+    ---
+
+    Build the feature store, serve features online and deploy a model with online features.
+
+-   :material-broom: **[Step 4: Clean up](steps/04-clean-up.md)**
+
+    ---
+
+    Drop the online service and the model service.
 
 </div>
 

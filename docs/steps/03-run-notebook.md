@@ -1,4 +1,4 @@
-# <h1black>Step 5 — </h1black><h1blue>Run the Notebook</h1blue>
+# <h1black>Step 3 — </h1black><h1blue>Run the Notebook</h1blue>
 
 The notebook follows the Online Feature Store workflow. It creates the feature store and its online service, registers feature views with online serving enabled, reads and ingests features, and deploys a model for real-time inference with online features.
 
@@ -26,21 +26,21 @@ Run the cells in order, one at a time, in `notebooks/online_feature_store_fraud_
 
 **What to expect.** The cell prints `Session ready: ACCOUNTADMIN / FRAUD_OFS_DEMO_DB`. It also creates a programmatic access token (PAT) and sets it as the `SNOWFLAKE_PAT` environment variable. The REST calls in Sections 6 and 7 authenticate with it. The token stays in memory.
 
-### <h1sub>Section 1: Generate Synthetic Data</h1sub>
+### <h1sub>Section 1: Explore the Source Data</h1sub>
 
-The feature views in this lab read from two source tables: `CUSTOMER_PROFILES` and `TRANSACTIONS`.
+The feature views in this lab read from two source tables: `CUSTOMER_PROFILES` and `TRANSACTIONS`. Both are already loaded in `FRAUD_OFS_DEMO_DB.SOURCE_DATA`, so you start by looking at what is in them.
 
-!!! action "Generate the customer profiles and transactions"
+!!! action "Look at the customer profiles"
 
-    Run the first cell under **1. Generate Synthetic Data**.
+    Run the first cell under **1. Explore the Source Data**.
 
     ???+ abstract "The code"
 
         --8<-- "snippets/nb_05.md"
 
-**What to expect.** The cell prints 2,000 profiles and 100,000 transactions. About 2% of the transactions are labelled as fraud. Section 7 trains a model on this label.
+**What to expect.** The cell prints `Profiles: 2000 rows`, then the first five profiles.
 
-!!! action "Write the data to Snowflake"
+!!! action "Look at the transactions"
 
     Run the next cell.
 
@@ -48,7 +48,7 @@ The feature views in this lab read from two source tables: `CUSTOMER_PROFILES` a
 
         --8<-- "snippets/nb_06.md"
 
-**What to expect.** The cell prints `Data loaded into FRAUD_OFS_DEMO_DB.SOURCE_DATA`, then the first rows of `CUSTOMER_PROFILES` and `TRANSACTIONS`.
+**What to expect.** The cell prints 100,000 transactions with a fraud rate of about 2%, then the first five transactions. Section 7 trains a model on the `IS_FRAUD` label.
 
 ### <h1sub>Section 2: Feature Store and Online Service</h1sub>
 

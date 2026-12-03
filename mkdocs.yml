@@ -59,13 +59,11 @@ extra_css:
 nav:
   - Welcome: index.md
   - Setup:
-      - "Step 1: Create and activate your account": steps/01-repo-access.md
-      - "Step 2: Create the Git workspace": steps/02-workspace.md
-      - "Step 3: Run the setup script": steps/03-setup.md
-      - "Step 4: Create the notebook service": steps/04-notebook-service.md
+      - "Step 1: Get your lab account": steps/01-account.md
+      - "Step 2: Open the lab workspace": steps/02-workspace.md
   - Lab:
-      - "Step 5: Run the notebook": steps/05-run-notebook.md
-      - "Step 6: Clean up": steps/06-clean-up.md
+      - "Step 3: Run the notebook": steps/03-run-notebook.md
+      - "Step 4: Clean up": steps/04-clean-up.md
   - Help:
       - Troubleshooting: troubleshooting.md
       - Glossary: glossary.md
