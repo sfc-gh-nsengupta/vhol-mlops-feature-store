@@ -4,11 +4,11 @@
 
 | Page | What it covers |
 |---|---|
-| [Serving online features (Postgres)](https://docs.snowflake.com/en/developer-guide/snowflake-ml/feature-store/online-feature-store) | The online service, online feature views and online reads. |
+| [Serving online features](https://docs.snowflake.com/en/developer-guide/snowflake-ml/feature-store/online-feature-store) | The online service, online feature views and online reads. |
 | [Snowflake Feature Store](https://docs.snowflake.com/en/developer-guide/snowflake-ml/feature-store/overview) | Entities, feature views, training sets and the offline store. |
-| [Query API](https://docs.snowflake.com/developer-guide/snowflake-ml/feature-store/online-feature-store-query-api-reference) and [Ingest API](https://docs.snowflake.com/developer-guide/snowflake-ml/feature-store/online-feature-store-ingest-api-reference) | The REST endpoints the notebook calls in Step 2.7. |
-| [Real-time inference with the Online Feature Store](https://docs.snowflake.com/developer-guide/snowflake-ml/inference/real-time-inference-rest-api#label-real-time-inference-online-feature-store-integration) | Model services that look up features from the online store. |
-| [Advanced feature engineering](https://docs.snowflake.com/developer-guide/snowflake-ml/feature-store/advanced-feature-engineering) | Time-windowed aggregations like the one in Step 2.4.2. |
+| [Query API](https://docs.snowflake.com/en/developer-guide/snowflake-ml/feature-store/online-feature-store-query-api-reference) and [Ingest API](https://docs.snowflake.com/en/developer-guide/snowflake-ml/feature-store/online-feature-store-ingest-api-reference) | The REST endpoints the notebook calls in Step 2.8. |
+| [Real-time inference with the Online Feature Store](https://docs.snowflake.com/en/developer-guide/snowflake-ml/inference/real-time-inference-rest-api#label-real-time-inference-online-feature-store-integration) | Model services that look up features from the online store. |
+| [Advanced feature engineering](https://docs.snowflake.com/en/developer-guide/snowflake-ml/feature-store/advanced-feature-engineering) | Time-windowed aggregations like the one in Step 2.5.2. |
 | [Snowflake Model Registry](https://docs.snowflake.com/en/developer-guide/snowflake-ml/model-registry/overview) | Logging, versioning and serving models. |
 | [Programmatic access tokens](https://docs.snowflake.com/en/user-guide/programmatic-access-tokens) | The token the notebook creates for the REST calls. |
 | [Compute setup for notebooks in Workspaces](https://docs.snowflake.com/en/user-guide/ui-snowsight/notebooks-in-workspaces/notebooks-in-workspaces-compute-setup) | Notebook services, compute pools, idle timeout and credit usage. |

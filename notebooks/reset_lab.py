@@ -73,8 +73,8 @@ def reset_lab(session):
     print("  Lab transactions (TXN_LIVE_%) removed")
 
     session.sql(f"DROP SCHEMA IF EXISTS {DATABASE}.{FEATURE_STORE} CASCADE").collect()
-    session.sql(f"DROP SCHEMA IF EXISTS {DATABASE}.{ML_SCHEMA} CASCADE").collect()
-    print("  Schemas FEATURE_STORE and ML_PIPELINE dropped")
+    session.sql(f"CREATE OR REPLACE SCHEMA {DATABASE}.{ML_SCHEMA}").collect()
+    print("  Schema FEATURE_STORE dropped, schema ML_PIPELINE emptied")
 
     session.sql(f"ALTER USER REMOVE PAT IF EXISTS {PAT_NAME}").collect()
     print("  Programmatic access token removed")

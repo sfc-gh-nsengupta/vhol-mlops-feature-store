@@ -11,7 +11,7 @@ Your **Snowflake lab account**, data and workspace are prepared before you sign 
 
     ![The event registration page, with an email field and a Register button.](assets/dataops-register.png){ width="640" }
 
-If you have attended a Snowflake lab on DataOps.live before, you already have an account. You may not receive a new email. Select **Sign-in** and use your existing password.
+If you have attended a Snowflake lab on DataOps.live before, you already have an account. You may not receive a new email. Select the **Sign-in** link under **Register** and use your existing password.
 
 !!! tip "If you don't remember your existing password"
 
@@ -36,7 +36,7 @@ After you sign in, the event page moves to **Event instructions**.
 
     1. Scroll to **Snowflake Account Details**.
     2. Note your temporary account **URL**, the **Username** and the **Password**.
-    3. Keep this page open. You need all three for your first sign-in.
+    3. Keep this page open. You need all three to sign in.
 
     ![The event instructions page, showing the Snowflake account URL, username and password. The values are hidden in this picture.](assets/dataops-event-instructions.png){ width="640" }
 
