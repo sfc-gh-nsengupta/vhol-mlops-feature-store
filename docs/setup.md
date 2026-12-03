@@ -42,14 +42,13 @@ After you sign in, the event page moves to **Event instructions**.
 
 ### <h1sub>Step 1.4: Sign in to Snowflake for the First Time</h1sub>
 
-The first time you sign in, Snowflake asks you to replace the temporary password and to set up [**multi-factor authentication (MFA)**](https://docs.snowflake.com/en/user-guide/security-mfa). **MFA is required** for this account.
+The first time you sign in, Snowflake asks you to set up [**multi-factor authentication (MFA)**](https://docs.snowflake.com/en/user-guide/security-mfa). **MFA is required** for this account.
 
 !!! action "Sign in to your Snowflake account"
 
     1. Open the account URL from the event page.
     2. Sign in with the username and the password shown on the event page.
-    3. Set a new password when Snowflake asks you to.
-    4. On **Set up MFA**, choose **Passkey**, **Authenticator** or **Duo**, then follow the prompts. Snowflake [recommends **passkeys**](https://docs.snowflake.com/en/user-guide/security-mfa) for their security and usability.
+    3. On **Set up MFA**, choose **Passkey**, **Authenticator** or **Duo**, then follow the prompts. Snowflake [recommends **passkeys**](https://docs.snowflake.com/en/user-guide/security-mfa) for their security and usability.
 
     ![The Set up MFA screen, offering Passkey, Authenticator and Duo.](assets/snowflake-mfa-setup.png){ width="480" }
 
