@@ -24,7 +24,7 @@ You connect the notebook to a Python environment on Snowflake compute, then star
 
 #### 2.2.1 Connect the notebook
 
-Runtime v3.0 includes **`snowflake-ml-python` 2.5.0**, XGBoost and scikit-learn, so there is nothing to install.
+The default runtime includes `snowflake-ml-python`, XGBoost, scikit-learn and the charting library the notebook uses, so there is nothing to install.
 
 !!! action "Do this"
 
@@ -32,7 +32,7 @@ Runtime v3.0 includes **`snowflake-ml-python` 2.5.0**, XGBoost and scikit-learn,
 
     | Field | Set it to |
     |---|---|
-    | Runtime | **v3.0 · Python 3.12** |
+    | Runtime | **v3.1 · Python 3.12** (the default) |
     | Compute pool | `FS_DEMO_NOTEBOOK_POOL` |
 
     ![The Connect your notebook dialog, showing the runtime list](assets/notebook-service-dialog.png){ width="560" }
@@ -49,7 +49,7 @@ The cell picks up the session the notebook is connected with and points it at th
 
         --8<-- "snippets/nb_03.md"
 
-**What to expect.** The cell prints `Session ready: "ACCOUNTADMIN" / FRAUD_OFS_DEMO_DB` and `snowflake-ml-python 2.5.0`.
+**What to expect.** The cell prints `Session ready: "ACCOUNTADMIN" / FRAUD_OFS_DEMO_DB` and the `snowflake-ml-python` version of the runtime.
 
 !!! tip "If a cell fails after the notebook service restarted"
 
@@ -69,7 +69,7 @@ Every feature in this lab is computed from three tables in `FRAUD_OFS_DEMO_DB.SO
 
         --8<-- "snippets/nb_05.md"
 
-**What to expect.** The cell prints 2,000 profiles, 100,000 transactions and 8,000 transactions in the new week. The history has a fraud rate of about 1.9%. Fraud is rare, which shapes how you measure the model in Step 2.7.
+**What to expect.** The cell prints the number of customer profiles, historical transactions and transactions in the new week, and the fraud rate of the history. Fraud is rare, which shapes how you measure the model in Step 2.7.
 
 ### <h1sub>Step 2.4: Create the Feature Store and Entity</h1sub>
 
@@ -141,7 +141,11 @@ The Feature Store prevents it. You describe the events you want features for wit
 
 `generate_dataset` runs that join and saves the result as a [**Dataset**](https://docs.snowflake.com/en/developer-guide/snowflake-ml/dataset): an immutable, versioned snapshot of the training data, which also records the feature views that built it. You can always reproduce exactly what a model was trained on. Each run of this cell creates a new version, named after the time it ran.
 
+![The first stage of the lifecycle: an immutable, versioned Dataset. Version 2 is the newest.](assets/lifecycle-1.svg)
+
 The spine also carries `TRANSACTION_AMOUNT` and `IS_RISKY_MERCHANT`, which describe the transaction itself rather than the customer.
+
+The cell then prepares the model's inputs from the Dataset. A window with no transactions has no count, sum or average, so it becomes 0, and every feature is read as a decimal number. Training, scoring and monitoring all use these same inputs.
 
 !!! action "Run the cell under 2.6"
 
@@ -149,17 +153,22 @@ The spine also carries `TRANSACTION_AMOUNT` and `IS_RISKY_MERCHANT`, which descr
 
         --8<-- "snippets/nb_15.md"
 
-**What to expect.** The cell prints the Dataset name and version, such as `FRAUD_TRAINING_DATA/V20261204_191531`, with 100,000 rows, then five rows with all ten features. Some window features are empty, for customers with no transactions in that window.
+**What to expect.** The cell prints the Dataset name and its new version, named after the time it ran, and the number of rows. It then shows five rows with all ten features.
 
 ### <h1sub>Step 2.7: Compare Models with Experiments</h1sub>
 
-Model building is trial and error: you try settings, compare results and keep the best. [**Experiments**](https://docs.snowflake.com/en/developer-guide/snowflake-ml/experiments) record each attempt as a **run**, with its parameters, its metrics and the model it produced, so you can compare them later.
+To find the best model, you train several candidates and compare them on the same test data. [**Experiments**](https://docs.snowflake.com/en/developer-guide/snowflake-ml/experiments) record each candidate as a **run**, with its settings, its scores and the model it produced, so you can compare the runs side by side in Snowflake. Each run also logs its model as a new **version** in the Model Registry.
 
-The Dataset is split into **train** (80%) and **test** (20%) at random, keeping the same fraud rate in both. The new week in `TRANSACTIONS_NEW_WEEK` is the **holdout**: later data that isn't in the Dataset at all.
+![The Dataset version trains two experiment runs. Each run logs its model as an immutable model version.](assets/lifecycle-2.svg)
 
-The cell trains two XGBoost classifiers, a shallow one and a deeper one, each in its own run. A callback logs the parameters and the evaluation metric at every boosting round. After training, the cell logs two test metrics: **AUC**, which measures how well the model ranks fraud above non-fraud, and **average precision**, which focuses on the rare fraud cases. XGBoost handles the empty window features itself.
+The cell does this in four parts:
 
-Each run then registers its model as a new **version** of `FRAUD_MODEL` in the Model Registry.
+- **Split the data.** The Dataset is split into **train** and **test** rows. The model learns from the train rows and is scored on the test rows, which it has never seen. The new week in `TRANSACTIONS_NEW_WEEK` is kept out entirely and scored in Step 2.9, to see how the model does on later data.
+- **Train two candidates.** There is no single model that is best for every problem, so the way to find a good one is to try several. In practice this is done with a hyperparameter search that tries many combinations of settings. Here you train two XGBoost models with two sets of hyperparameters, each in its own run.
+- **Record each run.** Each run records its hyperparameters and how well its model did on the test rows. Fraud is rare, so plain accuracy is misleading: a model that calls everything legitimate is almost always right. The runs use two measures that look at the fraud cases instead:
+    - **ROC AUC**: how well the model ranks fraud above legitimate transactions.
+    - **Average precision**: how many of the transactions the model flags are really fraud. It is the stricter of the two when fraud is rare, so Step 2.8 uses it to choose the production version.
+- **Register each model.** Each run logs its model as a new version of `FRAUD_MODEL` in the Model Registry. ML Lineage links the version to the Dataset version it was trained on and to its run, so you can always trace a model back to its data and its experiment.
 
 !!! action "Run the cell under 2.7"
 
@@ -167,7 +176,7 @@ Each run then registers its model as a new **version** of `FRAUD_MODEL` in the M
 
         --8<-- "snippets/nb_17.md"
 
-**What to expect.** The cell takes about two minutes, most of it registering the two models. It prints one line for each candidate, with a generated version name, its AUC and its average precision, such as `shallow: version AERIAL_PUG_1, AUC 0.99, average precision 0.83`. It ends with a table of both runs, their metrics and their parameters.
+**What to expect.** The cell takes a couple of minutes, most of it registering the two models. It prints one line for each candidate, with its generated version name, its ROC AUC and its average precision. It ends with a table of both runs, their metrics and their settings.
 
 **In Snowsight.** Go to **AI & ML > Experiments** and open `FRAUD_DETECTION`. Open a run to see its metric charts, or select both runs and select **Compare** to see them side by side.
 
@@ -185,7 +194,7 @@ Versions never change once they are logged, and training only adds new ones. The
 
 Applications shouldn't hard-code a version name. A **model version alias** gives a stable name to one version at a time, and you can use it anywhere a version name is expected. Promoting a better version then means moving the alias, and everything that refers to the alias picks up the new version without a code change.
 
-![A model holds many immutable versions. An alias points at one version at a time, and inference refers to the alias. When a better version is trained, the alias moves to it.](assets/model-alias.svg)
+![A PRODUCTION alias points at model version B. The alias moves only to a better version.](assets/lifecycle-3.svg)
 
 The cell compares every version of `FRAUD_MODEL` on its test average precision. If a version beats the one that `PRODUCTION` points at, the cell moves `PRODUCTION` to it and makes it the model's **default version**. Otherwise production stays as it is.
 
@@ -199,9 +208,9 @@ The cell compares every version of `FRAUD_MODEL` on its test average precision. 
 
 #### 2.8.2 Explain the model's predictions
 
-A fraud score is only useful if an analyst can see why a transaction was flagged. [**Model explainability**](https://docs.snowflake.com/en/developer-guide/snowflake-ml/model-registry/model-explainability) answers that with **Shapley values**: how much each feature moved a prediction up or down, compared with an average input. The average comes from **background data**, a random sample of 1,000 Dataset rows logged with the model.
+A fraud score is only useful if an analyst can see why a transaction was flagged. [**Model explainability**](https://docs.snowflake.com/en/developer-guide/snowflake-ml/model-registry/model-explainability) answers that with **Shapley values**: for each prediction, how much each feature contributed compared with an average input. The contributions add up to the difference between this prediction and the average one. The average comes from **background data**: a sample of training rows logged with each model version in Step 2.7.
 
-The cell runs `explain` on that sample and averages the absolute Shapley values for each feature, which shows the features the model relies on most.
+The cell explains each transaction in that sample and plots the results together. That shows which features the model relies on across many transactions, not just one.
 
 !!! action "Run the cell under 2.8.2"
 
@@ -209,9 +218,11 @@ The cell runs `explain` on that sample and averages the absolute Shapley values 
 
         --8<-- "snippets/nb_22.md"
 
-**What to expect.** A table of the ten features, sorted by `MEAN_ABS_SHAP`, from the most important to the least.
+**What to expect.** A violin plot with one row per feature, the most influential at the top. Each row shows how that feature's contributions are spread across the sample. Positive values push a transaction toward fraud, negative values toward legitimate, and a wide spread means the feature matters a lot.
 
 ### <h1sub>Step 2.9: Score the Holdout Week on a Warehouse</h1sub>
+
+![Batch scoring reads the model through the PRODUCTION alias, not a version name.](assets/lifecycle-4.svg)
 
 Scoring and monitoring follow the [ML Observability](https://docs.snowflake.com/en/developer-guide/snowflake-ml/model-registry/model-observability) workflow. A model from the Model Registry scores an inference dataset, and its predictions can be explained. The predictions and the inference data are stored as **monitoring logs**, which the model monitor in Step 2.11 observes.
 
@@ -225,10 +236,10 @@ To score the new week, the model needs the **same features it was trained on, co
 
 The cell saves two monitoring logs:
 
-- `FRAUD_BASELINE` is the **test** split, scored by the production model. The model never trained on these rows, so they show what normal looks like.
+- `FRAUD_BASELINE` is the **test** split, scored by the production model. The model never trained on these rows, and they come from the same period as the training data, so they show the model's normal inputs and scores. The monitor in Step 2.11 compares the new week against them.
 - `FRAUD_SCORES` is the **holdout** week. It is labelled, so you can also see how the model performs on later data.
 
-A model monitor can't read empty values, so the logs fill empty counts and sums with 0 and leave out the averages and maxima.
+Each log holds the ten features, the score `PROB_FRAUD` and the label `IS_FRAUD`.
 
 !!! action "Run the cell under 2.9.1"
 
@@ -238,14 +249,14 @@ A model monitor can't read empty values, so the logs fill empty counts and sums 
 
 **What to expect.** The cell prints the two feature views recorded in the Dataset, `CUSTOMER_PROFILE/V1` and `CUSTOMER_TXN_WINDOWS/V1`, then a summary of each log:
 
-- `FRAUD_BASELINE`: 20,000 rows, a fraud rate of about 1.9% and an average amount of about 165.
-- `FRAUD_SCORES`: 8,000 rows, a fraud rate of about 7.2% and an average amount of about 417.
+- `FRAUD_BASELINE`: the rows, fraud rate and average amount of the test split.
+- `FRAUD_SCORES`: the same for the new week.
 
-The new week looks very different from the training period, with larger amounts and more fraud, and the average `PROB_FRAUD` rises from about 0.05 to about 0.33. The cell ends with the five highest-scored transactions of the week.
+Compare the two. The new week has larger amounts and more fraud than the training period, and the model's average `PROB_FRAUD` is much higher. The cell ends with the five highest-scored transactions of the week.
 
 #### 2.9.2 Explain a single flagged transaction
 
-An analyst reviewing one case needs to know why that transaction was flagged. The `explain` function answers it for a single prediction: each Shapley value is how much that feature moved this transaction's score away from an average one.
+An analyst reviewing one case needs to know why that transaction was flagged. The `explain` function answers that for a single transaction: how much each feature contributed, adding up to how far its score is from the average score. This time the cell calls `explain` in SQL, through the `PRODUCTION` alias, as any SQL user or dashboard could.
 
 !!! action "Run the cell under 2.9.2"
 
@@ -253,9 +264,11 @@ An analyst reviewing one case needs to know why that transaction was flagged. Th
 
         --8<-- "snippets/nb_26.md"
 
-**What to expect.** A table for the highest-scored transaction of the week, with each feature's value and its Shapley value, sorted by size. The features at the top are the reasons the transaction was flagged.
+**What to expect.** A force plot for the highest-scored transaction of the week. Each bar is one feature, labelled with its value in this transaction. Bars that push the score up are the reasons the transaction was flagged; bars that push it down held the score back.
 
 ### <h1sub>Step 2.10: Trace the Lineage</h1sub>
+
+![ML Lineage runs under every step, linking the Dataset version, the run, the model version and its consumers.](assets/lifecycle-5.svg)
 
 When a model behaves unexpectedly, the first question is what it was trained on. [**ML Lineage**](https://docs.snowflake.com/en/developer-guide/snowflake-ml/ml-lineage) records the links between ML objects automatically as you work: source tables feed feature views, feature views feed Datasets, and Datasets feed models.
 
@@ -283,7 +296,9 @@ The cell calls [`GET_LINEAGE`](https://docs.snowflake.com/en/sql-reference/funct
 
 ### <h1sub>Step 2.11: Monitor the Model for Drift</h1sub>
 
-A model is trained on one period and used on the next. When the data shifts, for example to larger amounts or a different merchant mix, the model's scores can stop meaning what they did. A [**model monitor**](https://docs.snowflake.com/en/developer-guide/snowflake-ml/model-registry/model-observability) watches one model version. It compares a monitoring log against a **baseline** and reports the difference as **drift**, for each feature and for the predictions. When the log also holds the actual labels, it reports **performance** as well.
+A model is trained on one period and used on the next. Its behaviour can change over time because of input drift, stale training assumptions or data pipeline issues. The true labels often arrive weeks later, so the first warning is usually a change in the inputs or the scores. A [**model monitor**](https://docs.snowflake.com/en/developer-guide/snowflake-ml/model-registry/model-observability) watches one model version. It compares a monitoring log against a **baseline** and reports the difference as **drift**, for each feature and for the predictions. When the log also holds the actual labels, it reports **performance** as well.
+
+![The complete lifecycle: the model monitor watches the production version through the alias, next to batch scoring.](assets/lifecycle-6.svg)
 
 #### 2.11.1 Create the model monitor
 
@@ -306,11 +321,11 @@ The other columns in the log are monitored as features.
 
         --8<-- "snippets/nb_30.md"
 
-**What to expect.** The cell prints `Model monitor FRAUD_MODEL_MONITOR created for version <version>`. The aggregation status shows `ACTIVE` for both `SOURCE_AGGREGATED` and `ACCURACY_AGGREGATED`, and the monitored columns list the eight features in the log.
+**What to expect.** The cell prints `Model monitor FRAUD_MODEL_MONITOR created for version <version>`. The aggregation status shows `ACTIVE` for both `SOURCE_AGGREGATED` and `ACCURACY_AGGREGATED`, and the monitored columns list the ten features in the log.
 
 #### 2.11.2 Query the drift
 
-[`MODEL_MONITOR_DRIFT_METRIC`](https://docs.snowflake.com/en/sql-reference/functions/model-monitor-drift-metric) returns one drift value per day for a column. **Difference of means** is the easiest to read: how far that day's average is from the baseline average.
+[`MODEL_MONITOR_DRIFT_METRIC`](https://docs.snowflake.com/en/sql-reference/functions/model-monitor-drift-metric) returns one drift value per day for a column. The cell uses **difference of means**: that day's average minus the baseline average. It is in the column's own units, so it is easy to read. The function also offers Jensen-Shannon distance, Wasserstein distance and the population stability index.
 
 !!! action "Run the cell under 2.11.2"
 
@@ -318,7 +333,7 @@ The other columns in the log are monitored as features.
 
         --8<-- "snippets/nb_32.md"
 
-**What to expect.** Two tables, one row per day of the holdout week. The drift in `PROB_FRAUD` is about +0.3 every day: the model flags far more transactions than it did in the baseline period. The drift in `TRANSACTION_AMOUNT` is about +250, which explains why.
+**What to expect.** Two tables, one row per day of the holdout week. The drift in `PROB_FRAUD` is positive every day: the model gives higher fraud scores than in the baseline period. The drift in `TRANSACTION_AMOUNT` is positive too: the transactions themselves are larger.
 
 #### 2.11.3 Query the performance
 
@@ -330,7 +345,7 @@ Drift tells you the data has changed. It doesn't tell you whether the model got 
 
         --8<-- "snippets/nb_34.md"
 
-**What to expect.** One row per day, with a ROC AUC of about 0.97 and the number of transactions it used. Despite the drift, the model still separates fraud from non-fraud well on the new week.
+**What to expect.** One row per day, with the day's ROC AUC and the number of transactions it used. The model still ranks fraud above legitimate transactions well despite the drift. Ranking isn't everything, though: if the scores rise across the board, a fixed alert cut-off flags more transactions, so the cut-off needs to be reviewed when the data changes.
 
 **In Snowsight.** Go to **AI & ML > Models**, open `FRAUD_MODEL` and select `FRAUD_MODEL_MONITOR` in the **Monitors** list. The dashboard shows the drift and performance metrics as charts over time.
 

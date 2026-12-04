@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 445" role="img" aria-labelledby="title desc" font-family="Lato, Helvetica, Arial, sans-serif">
+  <title id="title">Step 2.8: The PRODUCTION alias marks the version in production</title>
+  <desc id="desc">An immutable, versioned Dataset trains the runs of an experiment. Each run logs its model as an immutable model version. A PRODUCTION alias points at the version in production. Batch scoring and the model monitor read the model through the alias. ML Lineage records every link.</desc>
+  <defs>
+    <marker id="head" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M0 0 L10 5 L0 10Z" fill="#11567F"/></marker>
+    <style>
+      .cap{font-size:16px;font-weight:700;fill:#11567F;letter-spacing:.5px}
+      .sub{font-size:13px;fill:#5B6B77}
+      .axis{font-size:12px;fill:#5B6B77}
+      .card{font-size:15px;font-weight:700;fill:#24323D}
+      .pill{font-size:14px;font-weight:700;fill:#FFFFFF;letter-spacing:.5px}
+      .link{fill:none;stroke:#11567F;stroke-width:2.5}
+    </style>
+  </defs>
+  <g opacity=".38">
+  <text class="cap" x="30" y="36">DATASET</text>
+  <text class="sub" x="30" y="56">Immutable, versioned</text>
+  <rect x="30" y="96" width="190" height="48" rx="10" fill="#FFFFFF" stroke="#C9D6DE" stroke-width="2"/>
+  <text class="card" x="125" y="126" text-anchor="middle" style="fill:#8A99A4">Version 1</text>
+  <rect x="30" y="172" width="190" height="48" rx="10" fill="#11567F"/>
+  <text class="card" x="125" y="202" text-anchor="middle" style="fill:#FFFFFF">Version 2</text>
+  </g>
+  <g opacity=".38">
+  <text class="cap" x="300" y="36">EXPERIMENT</text>
+  <text class="sub" x="300" y="56">One run per attempt</text>
+  <rect x="300" y="96" width="250" height="64" rx="12" fill="#EAF8FD" stroke="#29B5E8" stroke-width="2"/>
+  <rect x="300" y="186" width="250" height="64" rx="12" fill="#EAF8FD" stroke="#29B5E8" stroke-width="2"/>
+  <text class="card" x="320" y="124">Run 1</text>
+  <text class="axis" x="320" y="144">parameters and test metrics</text>
+  <text class="card" x="320" y="214">Run 2</text>
+  <text class="axis" x="320" y="234">parameters and test metrics</text>
+  <path class="link" marker-end="url(#head)" d="M222 196 C 260 196, 262 128, 296 128"/>
+  <path class="link" marker-end="url(#head)" d="M222 196 C 260 196, 262 218, 296 218"/>
+  <text class="axis" x="258" y="166" text-anchor="middle">trains</text>
+  <text class="cap" x="640" y="36">MODEL</text>
+  <text class="sub" x="640" y="56">Immutable versions</text>
+  <rect x="640" y="96" width="230" height="64" rx="12" fill="#FFFFFF" stroke="#29B5E8" stroke-width="2"/>
+  <rect x="640" y="186" width="230" height="64" rx="12" fill="#FFFFFF" stroke="#29B5E8" stroke-width="2"/>
+  <text class="card" x="755" y="124" text-anchor="middle">Model version A</text>
+  <text class="axis" x="755" y="144" text-anchor="middle">signatures, metrics</text>
+  <text class="card" x="755" y="214" text-anchor="middle">Model version B</text>
+  <text class="axis" x="755" y="234" text-anchor="middle">signatures, metrics</text>
+  <path class="link" marker-end="url(#head)" d="M552 128 H636"/>
+  <path class="link" marker-end="url(#head)" d="M552 218 H636"/>
+  <text class="axis" x="594" y="118" text-anchor="middle">logs</text>
+  <text class="axis" x="594" y="208" text-anchor="middle">logs</text>
+  </g>
+  <g>
+  <rect x="640" y="186" width="230" height="64" rx="12" fill="none" stroke="#11567F" stroke-width="3"/>
+  <rect x="680" y="284" width="150" height="36" rx="18" fill="#11567F"/>
+  <text class="pill" x="755" y="308" text-anchor="middle">PRODUCTION</text>
+  <line x1="755" y1="284" x2="755" y2="256" class="link" marker-end="url(#head)"/>
+  <text class="axis" x="845" y="342" text-anchor="middle">alias: moves only to a better version</text>
+  </g>
+</svg>
