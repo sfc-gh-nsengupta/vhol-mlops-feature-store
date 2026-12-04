@@ -4,12 +4,12 @@ In this part you work through one notebook from top to bottom. Each step on this
 
 ### <h1sub>Step 2.1: Open the Notebook</h1sub>
 
-Your lab files are in a workspace named `vhol-online-feature-store`.
+Your lab files are in a workspace named `vhol-mlops-feature-store`.
 
 !!! action "Do this"
 
     1. In Snowsight, go to **Projects > Workspaces**.
-    2. Open the workspace menu and select `vhol-online-feature-store`.
+    2. Open the workspace menu and select `vhol-mlops-feature-store`.
     3. Open `notebooks/fraud_feature_store_ml.ipynb`.
 
 **What to expect.** The notebook opens, but it isn't connected to any compute yet. Don't run any cells until you finish Step 2.2.1.

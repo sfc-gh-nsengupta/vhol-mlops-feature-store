@@ -55,6 +55,6 @@ After you sign in, the event page moves to **Event instructions**.
     - **Warehouse**: `FS_DEMO_WH`
     - **Database**: `FRAUD_OFS_DEMO_DB`, with the schemas `SOURCE_DATA`, `FEATURE_STORE` and `ML_PIPELINE`
     - **Compute pool**: `FS_DEMO_NOTEBOOK_POOL`, for the notebook
-    - **Workspace**: `vhol-online-feature-store`
+    - **Workspace**: `vhol-mlops-feature-store`
 
 [Next: Lab](lab.md){ .md-button .md-button--primary }

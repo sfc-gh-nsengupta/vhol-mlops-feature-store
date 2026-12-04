@@ -1,6 +1,6 @@
-# <h0black>Feature Store and MLOps — </h0black><h0blue>Hands-On Lab</h0blue>
+# <h0black>MLOps with the </h0black><h0blue>Snowflake Feature Store</h0blue>
 
-In this Level 200 lab for Snowflake Dev Day APAC, you take a fraud detection model from raw data to a monitored model in production, with Snowflake ML, in a single notebook.
+Learn how to take a machine learning model from raw data to production in Snowflake. You'll define features in the Snowflake Feature Store, build point-in-time correct training data, compare models with Experiments, promote the best one in the Model Registry, and monitor it for drift, all in a single notebook. It is a Level 200 hands-on lab for Snowflake Dev Day APAC.
 
 ### <h1sub>MLOps and the Path to Production</h1sub>
 

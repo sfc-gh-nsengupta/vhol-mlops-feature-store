@@ -1,4 +1,4 @@
-# VHOL: Feature Store and MLOps with Snowflake ML
+# VHOL: MLOps with the Snowflake Feature Store
 
 Snowflake Dev Day APAC, Level 200 virtual hands-on lab.
 

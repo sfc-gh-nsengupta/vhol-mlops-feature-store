@@ -1,8 +1,8 @@
-site_name: Feature Store and MLOps Lab
-site_description: Snowflake Dev Day APAC virtual hands-on lab, Level 200
-site_url: https://sfc-gh-nsengupta.github.io/vhol-online-feature-store/
-repo_url: https://github.com/sfc-gh-nsengupta/vhol-online-feature-store
-repo_name: vhol-online-feature-store
+site_name: MLOps with the Snowflake Feature Store
+site_description: Learn how to take a machine learning model from raw data to production in Snowflake. You'll define features in the Snowflake Feature Store, build point-in-time correct training data, compare models with Experiments, promote the best one in the Model Registry, and monitor it for drift, all in a single notebook.
+site_url: https://sfc-gh-nsengupta.github.io/vhol-mlops-feature-store/
+repo_url: https://github.com/sfc-gh-nsengupta/vhol-mlops-feature-store
+repo_name: vhol-mlops-feature-store
 docs_dir: docs
 
 theme:
