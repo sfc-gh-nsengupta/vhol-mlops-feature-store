@@ -1,7 +1,7 @@
 import json, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-NB = ROOT / "notebooks" / "online_feature_store_fraud_detection.ipynb"
+NB = ROOT / "notebooks" / "fraud_feature_store_ml.ipynb"
 OUT = ROOT / "snippets"
 
 OUT.mkdir(exist_ok=True)

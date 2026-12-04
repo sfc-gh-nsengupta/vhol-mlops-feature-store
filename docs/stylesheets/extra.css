@@ -121,6 +121,15 @@ body {
   color: #24323D;
 }
 
+/* Sub-steps (x.x.x) sit one level below a step and above the action. */
+.md-typeset h4 {
+  font-family: Lato, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #11567F;
+  margin-top: 2em;
+}
+
 /* ============================================
    ACTION CALLOUT
    Every click path and every payload sits in one of these, so attendees
@@ -131,27 +140,31 @@ body {
   --md-admonition-icon--action: url('data:image/svg+xml;charset=utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M7 2.5v14.2l3.3-3.1 2.1 5.9 2.6-1-2.2-5.8 4.6-.3z"/></svg>');
 }
 
-/* Routine actions stay in the document flow. Headings, numbering and bold
-   controls provide the hierarchy; callouts are reserved for exceptions. */
+/* The action is body-sized text with a blue rule on the left. Its title is a
+   small label, so it never reads as a heading above the sub-step. */
 .md-typeset .admonition.action,
 .md-typeset details.action {
   margin: 1.2rem 0;
-  padding: 0;
+  padding: 0.1rem 0 0.1rem 0.9rem;
   border: 0;
+  border-left: 3px solid #29B5E8;
   border-radius: 0;
   box-shadow: none;
   background: transparent;
+  font-size: inherit;
 }
 
 .md-typeset .action > .admonition-title,
 .md-typeset .action > summary {
-  margin: 0 0 0.55rem;
+  margin: 0 0 0.35rem;
   padding: 0;
   background: transparent;
-  font-size: 1rem;
-  line-height: 1.45;
+  font-size: 0.7rem;
+  line-height: 1.4;
   font-weight: 700;
-  color: #24323D;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: #29B5E8;
 }
 
 .md-typeset .action > .admonition-title::before,
@@ -161,20 +174,10 @@ body {
   display: none;
 }
 
-.md-typeset .action {
-  font-size: 1rem;
-  line-height: 1.55;
-}
-
 .md-typeset .action > .highlight,
 .md-typeset .action > details {
   margin-left: 0;
   margin-right: 0;
-}
-
-.md-typeset .action > details {
-  border-color: #E6EEF2;
-  box-shadow: none;
 }
 
 /* The collapsed code inside an action box reads as part of the action. */

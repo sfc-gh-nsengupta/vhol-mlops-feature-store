@@ -4,19 +4,23 @@
 
 | Page | What it covers |
 |---|---|
-| [Serving online features](https://docs.snowflake.com/en/developer-guide/snowflake-ml/feature-store/online-feature-store) | The online service, online feature views and online reads. |
-| [Snowflake Feature Store](https://docs.snowflake.com/en/developer-guide/snowflake-ml/feature-store/overview) | Entities, feature views, training sets and the offline store. |
-| [Query API](https://docs.snowflake.com/en/developer-guide/snowflake-ml/feature-store/online-feature-store-query-api-reference) and [Ingest API](https://docs.snowflake.com/en/developer-guide/snowflake-ml/feature-store/online-feature-store-ingest-api-reference) | The REST endpoints the notebook calls in Step 2.8. |
-| [Real-time inference with the Online Feature Store](https://docs.snowflake.com/en/developer-guide/snowflake-ml/inference/real-time-inference-rest-api#label-real-time-inference-online-feature-store-integration) | Model services that look up features from the online store. |
+| [Snowflake ML](https://docs.snowflake.com/en/developer-guide/snowflake-ml/overview) | The full set of Snowflake ML capabilities, across the machine learning lifecycle. |
+| [Snowflake Feature Store](https://docs.snowflake.com/en/developer-guide/snowflake-ml/feature-store/overview) | Entities, feature views and the feature store workflow. |
+| [Working with feature views](https://docs.snowflake.com/en/developer-guide/snowflake-ml/feature-store/feature-views) | Managed and external feature views, versions, descriptions and refresh. |
 | [Advanced feature engineering](https://docs.snowflake.com/en/developer-guide/snowflake-ml/feature-store/advanced-feature-engineering) | Time-windowed aggregations like the one in Step 2.5.2. |
-| [Snowflake Model Registry](https://docs.snowflake.com/en/developer-guide/snowflake-ml/model-registry/overview) | Logging, versioning and serving models. |
-| [Programmatic access tokens](https://docs.snowflake.com/en/user-guide/programmatic-access-tokens) | The token the notebook creates for the REST calls. |
+| [Model training and inference](https://docs.snowflake.com/en/developer-guide/snowflake-ml/feature-store/modeling) | Spines, point-in-time training data, Datasets and retrieving features for scoring. |
+| [Snowflake Datasets](https://docs.snowflake.com/en/developer-guide/snowflake-ml/dataset) | Immutable, versioned training data snapshots. |
+| [Experiments](https://docs.snowflake.com/en/developer-guide/snowflake-ml/experiments) | Tracking and comparing training runs, including autologging callbacks. |
+| [Snowflake Model Registry](https://docs.snowflake.com/en/developer-guide/snowflake-ml/model-registry/overview) | Logging models, versions, aliases, metrics and inference. |
+| [Model explainability](https://docs.snowflake.com/en/developer-guide/snowflake-ml/model-registry/model-explainability) | Shapley values and background data. |
+| [ML Lineage](https://docs.snowflake.com/en/developer-guide/snowflake-ml/ml-lineage) | Tracing data from source tables to feature views, Datasets and models. |
+| [ML Observability](https://docs.snowflake.com/en/developer-guide/snowflake-ml/model-registry/model-observability) | Model monitors, baselines, drift and performance metrics. |
 | [Compute setup for notebooks in Workspaces](https://docs.snowflake.com/en/user-guide/ui-snowsight/notebooks-in-workspaces/notebooks-in-workspaces-compute-setup) | Notebook services, compute pools, idle timeout and credit usage. |
 
-### <h1sub>Guides and code</h1sub>
+### <h1sub>Going further</h1sub>
 
-| Where | What is there |
+| Page | What it adds |
 |---|---|
-| [Intro to the Online Feature Store with Postgres](https://www.snowflake.com/en/developers/guides/intro-to-online-feature-store-with-postgres-in-snowflake/) | The original quickstart, by Sho Tanaka and Doris Lee, which this lab adapts. |
-| [Online Feature Store benchmark kit](https://github.com/Snowflake-Labs/snowflake-feature-store-online-benchmark-kit) | Load tests for online reads and ingest. |
+| [Serving online features](https://docs.snowflake.com/en/developer-guide/snowflake-ml/feature-store/online-feature-store) | Low-latency reads of the latest feature values, for real-time inference. |
+| [ML Jobs](https://docs.snowflake.com/en/developer-guide/snowflake-ml/ml-jobs/overview) | Running training code on Snowflake compute from any environment. |
 | [Developer Guides](https://www.snowflake.com/en/developers/guides/) | Guides filterable by product and use case. |

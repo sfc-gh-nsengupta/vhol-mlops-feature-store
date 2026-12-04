@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 470" role="img" aria-labelledby="title desc" font-family="Lato, Helvetica, Arial, sans-serif">
+  <title id="title">Point-in-time correct feature retrieval</title>
+  <desc id="desc">A feature value for one entity changes over time. Each labelled event in the spine is joined to the latest feature value at or before the event's timestamp. Values recorded after an event are never joined to it, so the training data contains only what was known at the time.</desc>
+  <defs>
+    <marker id="head" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M0 0 L10 5 L0 10Z" fill="#11567F"/></marker>
+    <marker id="tick" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M0 0 L10 5 L0 10Z" fill="#5B6B77"/></marker>
+    <style>
+      .cap{font-size:17px;font-weight:700;fill:#11567F;letter-spacing:.5px}
+      .sub{font-size:14px;fill:#5B6B77}
+      .axis{font-size:13px;fill:#5B6B77}
+      .val{font-size:15px;font-weight:700;fill:#FFFFFF}
+      .evt{font-size:14px;font-weight:700;fill:#24323D}
+      .join{fill:none;stroke:#11567F;stroke-width:3}
+    </style>
+  </defs>
+
+  <!-- feature values over time -->
+  <text class="cap" x="60" y="52">FEATURE VALUES</text>
+  <text class="sub" x="60" y="75">One entity's feature, recorded as it changes</text>
+
+  <g>
+    <rect x="80"  y="100" width="250" height="46" rx="8" fill="#29B5E8" opacity=".55"/>
+    <rect x="330" y="100" width="330" height="46" rx="8" fill="#29B5E8" opacity=".8"/>
+    <rect x="660" y="100" width="240" height="46" rx="8" fill="#11567F"/>
+    <rect x="900" y="100" width="220" height="46" rx="8" fill="#11567F" opacity=".35"/>
+    <text class="val" x="205" y="129" text-anchor="middle">120</text>
+    <text class="val" x="495" y="129" text-anchor="middle">310</text>
+    <text class="val" x="780" y="129" text-anchor="middle">95</text>
+    <text class="val" x="1010" y="129" text-anchor="middle">780</text>
+    <line x1="330" y1="92" x2="330" y2="154" stroke="#FFFFFF" stroke-width="3"/>
+    <line x1="660" y1="92" x2="660" y2="154" stroke="#FFFFFF" stroke-width="3"/>
+    <line x1="900" y1="92" x2="900" y2="154" stroke="#FFFFFF" stroke-width="3"/>
+  </g>
+
+  <!-- time axis -->
+  <line x1="80" y1="200" x2="1130" y2="200" stroke="#5B6B77" stroke-width="2" marker-end="url(#tick)"/>
+  <text class="axis" x="80" y="224">earlier</text>
+  <text class="axis" x="1130" y="224" text-anchor="end">later</text>
+
+  <!-- events in the spine -->
+  <g>
+    <line x1="470" y1="146" x2="470" y2="300" class="join" marker-end="url(#head)"/>
+    <line x1="840" y1="146" x2="840" y2="300" class="join" marker-end="url(#head)"/>
+    <circle cx="470" cy="200" r="8" fill="#FFFFFF" stroke="#11567F" stroke-width="3"/>
+    <circle cx="840" cy="200" r="8" fill="#FFFFFF" stroke="#11567F" stroke-width="3"/>
+
+    <rect x="370" y="306" width="200" height="62" rx="12" fill="#EAF8FD" stroke="#29B5E8" stroke-width="2"/>
+    <text class="evt" x="470" y="332" text-anchor="middle">Event, label 0</text>
+    <text class="axis" x="470" y="354" text-anchor="middle">joined value: 310</text>
+
+    <rect x="740" y="306" width="200" height="62" rx="12" fill="#EAF8FD" stroke="#29B5E8" stroke-width="2"/>
+    <text class="evt" x="840" y="332" text-anchor="middle">Event, label 1</text>
+    <text class="axis" x="840" y="354" text-anchor="middle">joined value: 95</text>
+  </g>
+
+  <!-- value after the last event is never used -->
+  <text class="axis" x="1010" y="176" text-anchor="middle">recorded after the event,</text>
+  <text class="axis" x="1010" y="192" text-anchor="middle">never joined to it</text>
+
+  <text class="cap" x="60" y="420">SPINE</text>
+  <text class="sub" x="60" y="443">Each labelled event gets the latest feature value at or before its timestamp</text>
+</svg>

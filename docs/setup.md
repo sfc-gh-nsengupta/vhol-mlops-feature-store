@@ -1,12 +1,12 @@
 # <h1black>Setup — </h1black><h1blue>Get Your Snowflake Lab Account</h1blue>
 
-Your **Snowflake lab account**, data and workspace are prepared before you sign in. Follow these steps to register for the event and sign in to your account.
+Follow these steps to register for the event and sign in to your Snowflake lab account.
 
 ### <h1sub>Step 1.1: Register for the Event</h1sub>
 
 !!! action "Open the event page and register"
 
-    1. Open the [Online Feature Store event page](https://go.dataops.live/online-feature-store-apac-dev-d/instructions).
+    1. Open the [event page](https://go.dataops.live/online-feature-store-apac-dev-d/instructions).
     2. Enter your email address, then select **Register**.
 
     ![The event registration page, with an email field and a Register button.](assets/dataops-register.png){ width="640" }
@@ -47,14 +47,14 @@ After you sign in, the event page moves to **Event instructions**.
     1. Open the account URL from the event page.
     2. Sign in with the username and the password shown on the event page.
 
-**What to expect.** Snowsight opens in your new account, with `ACCOUNTADMIN` as your role. Everything the lab needs is already there.
+**What to expect.** Snowsight opens in your lab account, with `ACCOUNTADMIN` as your role.
 
 !!! info "Your lab objects"
 
     - **Role**: `ACCOUNTADMIN`
     - **Warehouse**: `FS_DEMO_WH`
     - **Database**: `FRAUD_OFS_DEMO_DB`, with the schemas `SOURCE_DATA`, `FEATURE_STORE` and `ML_PIPELINE`
-    - **Compute pools**: `FS_DEMO_NOTEBOOK_POOL`, `FS_DEMO_INFERENCE_POOL`
+    - **Compute pool**: `FS_DEMO_NOTEBOOK_POOL`, for the notebook
     - **Workspace**: `vhol-online-feature-store`
 
 [Next: Lab](lab.md){ .md-button .md-button--primary }
