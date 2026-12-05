@@ -210,7 +210,7 @@ The cell compares every version of `FRAUD_MODEL` on its test average precision. 
 
 A fraud score is only useful if an analyst can see why a transaction was flagged. [**Model explainability**](https://docs.snowflake.com/en/developer-guide/snowflake-ml/model-registry/model-explainability) answers that with **Shapley values**: for each prediction, how much each feature contributed compared with an average input. The contributions add up to the difference between this prediction and the average one. The average comes from **background data**: a sample of training rows logged with each model version in Step 2.7.
 
-The cell explains each transaction in that sample and plots the results together. That shows which features the model relies on across many transactions, not just one.
+The cell explains 400 transactions from that sample and plots the results together. That shows which features the model relies on across many transactions, not just one.
 
 !!! action "Run the cell under 2.8.2"
 
@@ -218,7 +218,7 @@ The cell explains each transaction in that sample and plots the results together
 
         --8<-- "snippets/nb_22.md"
 
-**What to expect.** A violin plot with one row per feature, the most influential at the top. Each row shows how that feature's contributions are spread across the sample. Positive values push a transaction toward fraud, negative values toward legitimate, and a wide spread means the feature matters a lot.
+**What to expect.** A violin plot with one row per feature, the most influential at the top. Each row shows how that feature's contributions are spread across those transactions. Positive values push a transaction toward fraud, negative values toward legitimate, and a wide spread means the feature matters a lot.
 
 ### <h1sub>Step 2.9: Score the Holdout Week on a Warehouse</h1sub>
 
