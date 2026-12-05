@@ -62,8 +62,8 @@ A feature store in Snowflake is simply a schema. In it, you work with three kind
 | **Features** | **Feature Store**: an integrated solution for defining, managing, storing and discovering ML features derived from your data. | Define a customer profile feature view and a rolling transaction aggregates feature view, then build a point-in-time correct training Dataset from them. |
 | **Experiment** | **Experiments**: record the results of your model training, and help you select the best model for production. | Train two candidate models and compare their runs. |
 | **Promote** | **Model Registry**: logs and manages all your ML models. An alias marks the version in production. | Log each model with signatures and metrics, and point a `PRODUCTION` alias at the better version. |
-| **Serve** | **Model Registry**: run inference at scale with registered models. **Explainability** computes Shapley values for each prediction. | Score a new week of transactions with the same features the model was trained on, and explain why a transaction was flagged. |
-| **Monitor** | **ML Observability**: tracks models in production and monitors performance and drift metrics. | Create a model monitor that compares the new week with the test data, and query its drift and performance. |
+| **Serve** | **Model Registry**: run inference at scale with registered models. **Explainability** computes Shapley values for each prediction. | Score a holdout week of transactions with the same features the model was trained on, and explain why a transaction was flagged. |
+| **Monitor** | **ML Observability**: tracks models in production and monitors performance and drift metrics. | Create a model monitor that compares the holdout week with the test data, and query its drift and performance. |
 | **Lineage** | **ML Lineage**: traces ML artifacts end to end, from source data to features, datasets and models. | Trace the production model back to its source tables. |
 
 The boxes in the diagram below mark the parts of Snowflake ML that you use in this lab.

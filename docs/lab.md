@@ -57,11 +57,12 @@ The cell picks up the session the notebook is connected with and points it at th
 
 ### <h1sub>Step 2.3: Explore the Source Data</h1sub>
 
-Every feature in this lab is computed from three tables in `FRAUD_OFS_DEMO_DB.SOURCE_DATA`:
+Every feature in this lab is computed from two tables in `FRAUD_OFS_DEMO_DB.SOURCE_DATA`:
 
 - `CUSTOMER_PROFILES` has one row per customer, with the account age and credit score.
-- `TRANSACTIONS` holds 90 days of card transactions, each with an `IS_FRAUD` label. The history ends a week ago.
-- `TRANSACTIONS_NEW_WEEK` holds the most recent week. It is kept out of training, and you score it in Step 2.9 as data the model has never seen.
+- `TRANSACTIONS` holds card transactions from 1 September to 6 December 2026, each with an `IS_FRAUD` label.
+
+The lab uses the transactions up to 29 November for training and testing, and the last week, from 30 November, as the holdout for prediction.
 
 !!! action "Run the cell under 2.3"
 
@@ -69,7 +70,7 @@ Every feature in this lab is computed from three tables in `FRAUD_OFS_DEMO_DB.SO
 
         --8<-- "snippets/nb_05.md"
 
-**What to expect.** The cell prints the number of customer profiles, historical transactions and transactions in the new week, and the fraud rate of the history. Fraud is rare, which shapes how you measure the model in Step 2.7.
+**What to expect.** The cell prints the number of customer profiles, then one row each for the training period and the holdout week, with the number of transactions, the fraud rate, the average amount and the first and last dates. Fraud is rare, which shapes how you measure the model in Step 2.7.
 
 ### <h1sub>Step 2.4: Create the Feature Store and Entity</h1sub>
 
@@ -163,7 +164,7 @@ To find the best model, you train several candidates and compare them on the sam
 
 The cell does this in four parts:
 
-- **Split the data.** The Dataset is split into **train** and **test** rows. The model learns from the train rows and is scored on the test rows, which it has never seen. The new week in `TRANSACTIONS_NEW_WEEK` is kept out entirely and scored in Step 2.9, to see how the model does on later data.
+- **Split the data.** The Dataset is split into **train** and **test** rows. The model learns from the train rows and is scored on the test rows, which it has never seen. The holdout week is kept out entirely and scored in Step 2.9, to see how the model does on later data.
 - **Train two candidates.** There is no single model that is best for every problem, so the way to find a good one is to try several. In practice this is done with a hyperparameter search that tries many combinations of settings. Here you train two XGBoost models with two sets of hyperparameters, each in its own run.
 - **Record each run.** Each run records its hyperparameters and how well its model did on the test rows. Fraud is rare, so plain accuracy is misleading: a model that calls everything legitimate is almost always right. The runs use two measures that look at the fraud cases instead:
     - **ROC AUC**: how well the model ranks fraud above legitimate transactions.
@@ -184,7 +185,7 @@ The cell does this in four parts:
 
 Each run in 2.7 registered its model as a version of `FRAUD_MODEL` in the [**Model Registry**](https://docs.snowflake.com/en/developer-guide/snowflake-ml/model-registry/overview). A registered version carries what another team needs to use it safely:
 
-- **Signatures**: the inputs and named outputs of each function. `predict_proba` returns `PROB_LEGIT` and `PROB_FRAUD` instead of anonymous columns.
+- **Signatures**: the inputs and named outputs of each function. `predict_proba` returns `PROB_LEGIT` and `PROB_FRAUD`.
 - **Task**: binary classification, which tells monitoring and evaluation tools how to treat the outputs.
 - **Metrics** and a **comment**: how good the version is and which Dataset version it was trained on.
 
@@ -232,11 +233,11 @@ Scoring and monitoring follow the [ML Observability](https://docs.snowflake.com/
 
 #### 2.9.1 Score the holdout week
 
-To score the new week, the model needs the **same features it was trained on, computed the same way**. `load_feature_views_from_dataset` returns the feature view versions recorded in the training Dataset. `retrieve_feature_values` then takes the new transactions as a spine and joins those feature views point-in-time, as `generate_dataset` did for training. `mv.run` scores the result on the warehouse, through the `PRODUCTION` alias.
+To score the holdout week, the model needs the **same features it was trained on, computed the same way**. `load_feature_views_from_dataset` returns the feature view versions recorded in the training Dataset. `retrieve_feature_values` then takes the new transactions as a spine and joins those feature views point-in-time, as `generate_dataset` did for training. `mv.run` scores the result on the warehouse, through the `PRODUCTION` alias.
 
 The cell saves two monitoring logs:
 
-- `FRAUD_BASELINE` is the **test** split, scored by the production model. The model never trained on these rows, and they come from the same period as the training data, so they show the model's normal inputs and scores. The monitor in Step 2.11 compares the new week against them.
+- `FRAUD_BASELINE` is the **test** split, scored by the production model. The model never trained on these rows, and they come from the same period as the training data, so they show the model's normal inputs and scores. The monitor in Step 2.11 compares the holdout week against them.
 - `FRAUD_SCORES` is the **holdout** week. It is labelled, so you can also see how the model performs on later data.
 
 Each log holds the ten features, the score `PROB_FRAUD` and the label `IS_FRAUD`.
@@ -250,9 +251,9 @@ Each log holds the ten features, the score `PROB_FRAUD` and the label `IS_FRAUD`
 **What to expect.** The cell prints the two feature views recorded in the Dataset, `CUSTOMER_PROFILE/V1` and `CUSTOMER_TXN_WINDOWS/V1`, then a summary of each log:
 
 - `FRAUD_BASELINE`: the rows, fraud rate and average amount of the test split.
-- `FRAUD_SCORES`: the same for the new week.
+- `FRAUD_SCORES`: the same for the holdout week.
 
-Compare the two. The new week has larger amounts and more fraud than the training period, and the model's average `PROB_FRAUD` is much higher. The cell ends with the five highest-scored transactions of the week.
+Compare the two. The holdout week has larger amounts and more fraud than the training period, and the model's average `PROB_FRAUD` is much higher. The cell ends with the five highest-scored transactions of the week.
 
 #### 2.9.2 Explain a single flagged transaction
 
