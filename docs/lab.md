@@ -210,7 +210,7 @@ The cell compares every version of `FRAUD_MODEL` on its test average precision. 
 
 A fraud score is only useful if an analyst can see why a transaction was flagged. [**Model explainability**](https://docs.snowflake.com/en/developer-guide/snowflake-ml/model-registry/model-explainability) answers that with **Shapley values**: for each prediction, how much each feature contributed compared with an average input. The contributions add up to the difference between this prediction and the average one. The average comes from **background data**: a sample of training rows logged with each model version in Step 2.7.
 
-The cell explains 400 transactions from that sample and plots the results together. That shows which features the model relies on across many transactions, not just one.
+The cell explains every transaction in that sample and plots the results together. That shows which features the model relies on across many transactions, not just one.
 
 !!! action "Run the cell under 2.8.2"
 
@@ -218,7 +218,7 @@ The cell explains 400 transactions from that sample and plots the results togeth
 
         --8<-- "snippets/nb_22.md"
 
-**What to expect.** A violin plot with one row per feature, the most influential at the top. Each row shows how that feature's contributions are spread across those transactions. Positive values push a transaction toward fraud, negative values toward legitimate, and a wide spread means the feature matters a lot.
+**What to expect.** A beeswarm plot with one row per feature, the most important at the top. Each dot is one transaction: its position is how far that feature pushed the score, toward fraud on the right and toward legitimate on the left. Its colour is the feature's value, from low (blue) to high (red). For example, red dots on the right of a row mean high values of that feature push toward fraud.
 
 ### <h1sub>Step 2.9: Score the Holdout Week on a Warehouse</h1sub>
 
@@ -264,7 +264,7 @@ An analyst reviewing one case needs to know why that transaction was flagged. Th
 
         --8<-- "snippets/nb_26.md"
 
-**What to expect.** A force plot for the highest-scored transaction of the week. Each bar is one feature, labelled with its value in this transaction. Bars that push the score up are the reasons the transaction was flagged; bars that push it down held the score back.
+**What to expect.** A bar chart for the highest-scored transaction of the week. Each bar is one feature, labelled with its value in this transaction and sorted by size. Bars to the right are the reasons the transaction was flagged; bars to the left held its score down.
 
 ### <h1sub>Step 2.10: Trace the Lineage</h1sub>
 
