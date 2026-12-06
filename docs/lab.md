@@ -144,19 +144,17 @@ The Feature Store pre-computes partial aggregates over short, fixed intervals, c
 
     ![The MLOps architecture from the Welcome page. Build a Dataset is highlighted. Parts from earlier steps are faded blue, and later or uncovered parts are grey.](assets/flow-2-6.svg)
 
-To train a fraud model, each labelled transaction needs its feature values **as they were at the moment of that transaction**. If you joined today's values instead, the model would learn from information it couldn't have had at the time. That's **data leakage**, and it makes a model **look better in training than it really is** in production.
+There's one trap to avoid when you build training data. Each row is a transaction from the past. It should only use what you could have known **at the moment that transaction happened**. If a row picks up a value recorded later, the model gets to peek at the future. That's **data leakage**. It makes a model look far better in training than it will ever be in production. Training data that avoids it is **point-in-time correct**.
 
-**The Feature Store prevents this for you.** You describe the events you want features for with a **spine**: one row per transaction, with the customer key, the timestamp and the label. For each row, the Feature Store joins the **latest feature value at or before that row's timestamp**.
+The Feature Store takes care of this when it builds your training dataset. You start with a **spine**: the list of events you want to train on. Here, that's one row per transaction, with the customer, the time, the label and details such as the amount. `generate_dataset` then adds the features to every row, **using the latest value of each feature at or before that row's time**. Under the hood, this is an ASOF join. The result shows **every feature as it was when the transaction happened**.
 
-![A feature value for one entity changes over time. Each labelled event in the spine is joined to the latest feature value at or before its timestamp. A value recorded after an event is never joined to it.](assets/point-in-time.svg)
+The picture shows this for one customer. Features change at different speeds. Spend in the last 24 hours moves with every purchase, while a credit score barely changes. The training row takes a slice through all of them at the moment of the transaction, and nothing after it.
+
+![Three timelines for one customer. The credit score changes rarely: 720, then lowered to 410 after a fraud is confirmed. Spend in the last 24 hours changes all the time. Transactions are dots, one moment each: the spine. A vertical line marks one transaction, on 12 November at 14:05, and everything after it is fogged as the future. Where the line crosses each timeline gives that feature's value, and together they form the training row: amount 2,300, risky merchant, spend 450, credit score 720, IS_FRAUD 1. Using 410, a value from after the moment, would be data leakage.](assets/point-in-time.svg)
 
 `generate_dataset` runs that join and saves the result as a [**Dataset**](https://docs.snowflake.com/en/developer-guide/snowflake-ml/dataset): an **immutable, versioned snapshot** of the training data that also records the feature views that built it, so you can **always reproduce exactly what a model was trained on**. Each run of this cell creates a new version, named after the time it ran.
 
-??? info "See the Dataset in the model lifecycle"
-
-    ![The first stage of the lifecycle: an immutable, versioned Dataset. Version 2 is the newest.](assets/lifecycle-1.svg)
-
-The spine also carries `TRANSACTION_AMOUNT` and `IS_RISKY_MERCHANT`, which describe the transaction itself rather than the customer.
+![The first stage of the lifecycle: an immutable, versioned Dataset. Version 2 is the newest.](assets/lifecycle-1.svg)
 
 The cell then prepares the model's inputs from the Dataset: a window with no transactions becomes 0, and every feature is read as a decimal number. **Training, scoring and monitoring all use these same inputs.**
 
