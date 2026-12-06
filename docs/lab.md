@@ -24,20 +24,18 @@ You connect the notebook to a Python environment on Snowflake compute, then star
 
 #### 2.2.1 Connect the notebook
 
-The default runtime includes `snowflake-ml-python`, XGBoost, scikit-learn and the charting library the notebook uses, so there is nothing to install.
+The notebook runs on a small compute node in your account. The default runtime already includes `snowflake-ml-python`, XGBoost, scikit-learn and the charting libraries the notebook uses, so **there is nothing to install**.
 
 !!! action "Do this"
 
-    Select **Connect**. In the **Connect your notebook** dialog, set these two fields, leave the others as they are, then select **Create and connect**.
+    1. Select **Connect**. The **Connect your notebook** dialog opens.
+    2. Check that **Runtime** shows **v3.1 · Python 3.12** and **Artifact repositories** shows `SNOWFLAKE.SNOWPARK.PYPI_SHARED_REPOSITORY`.
+    3. Open **Service settings** and set **Idle timeout** to **1 hour**. **This is the only field you change.** It stops the notebook an hour after you finish, instead of leaving it running for a day. Keep the default compute pool, `SYSTEM_COMPUTE_POOL_CPU`.
+    4. Select **Create and connect**.
 
-    | Field | Set it to |
-    |---|---|
-    | Runtime | **v3.1 · Python 3.12** (the default) |
-    | Compute pool | `FS_DEMO_NOTEBOOK_POOL` |
+    ![The Connect your notebook dialog with Service settings open. The Idle timeout field, set to 1 hour, is outlined in red.](assets/notebook-service-dialog.png){ width="560" }
 
-    ![The Connect your notebook dialog, showing the runtime list](assets/notebook-service-dialog.png){ width="560" }
-
-**What to expect.** The notebook shows as connected to `FS_DEMO_NOTEBOOK_POOL`. The first connection takes a few minutes while the compute pool starts.
+**What to expect.** The notebook shows as connected. The first connection takes a few minutes while the compute starts.
 
 #### 2.2.2 Start the Snowflake session
 
