@@ -30,7 +30,7 @@ The notebook runs on a small compute node in your account. The default runtime a
 
     1. Select **Connect**. The **Connect your notebook** dialog opens.
     2. Check that **Runtime** shows **v3.1 · Python 3.12** and **Artifact repositories** shows `SNOWFLAKE.SNOWPARK.PYPI_SHARED_REPOSITORY`.
-    3. Open **Service settings** and set **Idle timeout** to **1 hour**. **This is the only field you change.** It stops the notebook an hour after you finish, instead of leaving it running for a day. Keep the default compute pool, `SYSTEM_COMPUTE_POOL_CPU`.
+    3. Open **Service settings** and set **Idle timeout** to **1 hour**. **This is the only field you change.** It stops the notebook an hour after you finish, instead of leaving it running for a day.
     4. Select **Create and connect**.
 
     ![The Connect your notebook dialog with Service settings open. The Idle timeout field, set to 1 hour, is outlined in red.](assets/notebook-service-dialog.png){ width="560" }
@@ -39,11 +39,11 @@ The notebook runs on a small compute node in your account. The default runtime a
 
 #### 2.2.2 Start the Snowflake session
 
-The cell picks up the session the notebook is connected with and points it at the lab warehouse and database. It also sets the session timezone to UTC, so the Feature Store reads every timestamp the same way it was written.
+The cell picks up the session the notebook is connected with and points it at the lab warehouse and database.
 
 !!! action "Run the cell under 2.2.2"
 
-    ???+ abstract "The code"
+    ??? abstract "The code"
 
         --8<-- "snippets/nb_03.md"
 
@@ -55,6 +55,10 @@ The cell picks up the session the notebook is connected with and points it at th
 
 ### <h1sub>Step 2.3: Explore the Source Data</h1sub>
 
+??? info "Where this step fits in the MLOps flow"
+
+    ![The MLOps architecture from the Welcome page. Explore the data is highlighted. Parts from earlier steps are faded blue, and later or uncovered parts are grey.](assets/flow-2-3.svg)
+
 Every feature in this lab is computed from two tables in `FRAUD_OFS_DEMO_DB.SOURCE_DATA`:
 
 - `CUSTOMER_PROFILES` has one row per customer, with the account age and credit score.
@@ -64,7 +68,7 @@ The lab uses the transactions up to 29 November for training and testing, and th
 
 !!! action "Run the cell under 2.3"
 
-    ???+ abstract "The code"
+    ??? abstract "The code"
 
         --8<-- "snippets/nb_05.md"
 
@@ -72,11 +76,15 @@ The lab uses the transactions up to 29 November for training and testing, and th
 
 ### <h1sub>Step 2.4: Create the Feature Store and Entity</h1sub>
 
+??? info "Where this step fits in the MLOps flow"
+
+    ![The MLOps architecture from the Welcome page. The Feature Store is highlighted. Parts from earlier steps are faded blue, and later or uncovered parts are grey.](assets/flow-2-5.svg)
+
 The cell connects to the feature store in the `FRAUD_OFS_DEMO_DB.FEATURE_STORE` schema, creating it if it doesn't exist yet. It then registers the `CUSTOMER` entity, with the join key `CUSTOMER_ID`. Every feature in this lab describes a customer, and the Feature Store uses that key to join features onto any table of customer events.
 
 !!! action "Run the cell under 2.4"
 
-    ???+ abstract "The code"
+    ??? abstract "The code"
 
         --8<-- "snippets/nb_07.md"
 
@@ -96,7 +104,7 @@ The profile view passes `ACCOUNT_AGE_DAYS` and `CREDIT_SCORE` from `CUSTOMER_PRO
 
 !!! action "Run the cell under 2.5.1"
 
-    ???+ abstract "The code"
+    ??? abstract "The code"
 
         --8<-- "snippets/nb_09.md"
 
@@ -112,7 +120,7 @@ The Feature Store pre-computes partial aggregates over short, fixed intervals, c
 
 !!! action "Run the cell under 2.5.2"
 
-    ???+ abstract "The code"
+    ??? abstract "The code"
 
         --8<-- "snippets/nb_11.md"
 
@@ -122,7 +130,7 @@ The Feature Store pre-computes partial aggregates over short, fixed intervals, c
 
 !!! action "Run the cell under 2.5.3"
 
-    ???+ abstract "The code"
+    ??? abstract "The code"
 
         --8<-- "snippets/nb_13.md"
 
@@ -132,23 +140,29 @@ The Feature Store pre-computes partial aggregates over short, fixed intervals, c
 
 ### <h1sub>Step 2.6: Build a Point-in-Time Training Dataset</h1sub>
 
-To train a fraud model, each labelled transaction needs its feature values **as they were at the moment of that transaction**. If you joined today's values instead, the model would learn from information it couldn't have had at the time. This is **data leakage**, and it makes a model look better in training than it is in production.
+??? info "Where this step fits in the MLOps flow"
 
-The Feature Store prevents it. You describe the events you want features for with a **spine**: one row per transaction, with the customer key, the timestamp and the label. For each row, the Feature Store joins the **latest feature value at or before that row's timestamp**.
+    ![The MLOps architecture from the Welcome page. Build a Dataset is highlighted. Parts from earlier steps are faded blue, and later or uncovered parts are grey.](assets/flow-2-6.svg)
+
+To train a fraud model, each labelled transaction needs its feature values **as they were at the moment of that transaction**. If you joined today's values instead, the model would learn from information it couldn't have had at the time. That's **data leakage**, and it makes a model **look better in training than it really is** in production.
+
+**The Feature Store prevents this for you.** You describe the events you want features for with a **spine**: one row per transaction, with the customer key, the timestamp and the label. For each row, the Feature Store joins the **latest feature value at or before that row's timestamp**.
 
 ![A feature value for one entity changes over time. Each labelled event in the spine is joined to the latest feature value at or before its timestamp. A value recorded after an event is never joined to it.](assets/point-in-time.svg)
 
-`generate_dataset` runs that join and saves the result as a [**Dataset**](https://docs.snowflake.com/en/developer-guide/snowflake-ml/dataset): an immutable, versioned snapshot of the training data, which also records the feature views that built it. You can always reproduce exactly what a model was trained on. Each run of this cell creates a new version, named after the time it ran.
+`generate_dataset` runs that join and saves the result as a [**Dataset**](https://docs.snowflake.com/en/developer-guide/snowflake-ml/dataset): an **immutable, versioned snapshot** of the training data that also records the feature views that built it, so you can **always reproduce exactly what a model was trained on**. Each run of this cell creates a new version, named after the time it ran.
 
-![The first stage of the lifecycle: an immutable, versioned Dataset. Version 2 is the newest.](assets/lifecycle-1.svg)
+??? info "See the Dataset in the model lifecycle"
+
+    ![The first stage of the lifecycle: an immutable, versioned Dataset. Version 2 is the newest.](assets/lifecycle-1.svg)
 
 The spine also carries `TRANSACTION_AMOUNT` and `IS_RISKY_MERCHANT`, which describe the transaction itself rather than the customer.
 
-The cell then prepares the model's inputs from the Dataset. A window with no transactions has no count, sum or average, so it becomes 0, and every feature is read as a decimal number. Training, scoring and monitoring all use these same inputs.
+The cell then prepares the model's inputs from the Dataset: a window with no transactions becomes 0, and every feature is read as a decimal number. **Training, scoring and monitoring all use these same inputs.**
 
 !!! action "Run the cell under 2.6"
 
-    ???+ abstract "The code"
+    ??? abstract "The code"
 
         --8<-- "snippets/nb_15.md"
 
@@ -156,7 +170,11 @@ The cell then prepares the model's inputs from the Dataset. A window with no tra
 
 ### <h1sub>Step 2.7: Compare Models with Experiments</h1sub>
 
-To find the best model, you train several candidates and compare them on the same test data. [**Experiments**](https://docs.snowflake.com/en/developer-guide/snowflake-ml/experiments) record each candidate as a **run**, with its settings, its scores and the model it produced, so you can compare the runs side by side in Snowflake. Each run also logs its model as a new **version** in the Model Registry.
+??? info "Where this step fits in the MLOps flow"
+
+    ![The MLOps architecture from the Welcome page. Train and compare models, Train and Evaluate are highlighted. Parts from earlier steps are faded blue, and later or uncovered parts are grey.](assets/flow-2-7.svg)
+
+To find the best model, you **train several candidates and compare them** on the same test data. [**Experiments**](https://docs.snowflake.com/en/developer-guide/snowflake-ml/experiments) record each candidate as a **run**, with its settings, its scores and the model it produced, so you can **compare the runs side by side** in Snowflake. Each run also logs its model as a new **version** in the Model Registry.
 
 ![The Dataset version trains two experiment runs. Each run logs its model as an immutable model version.](assets/lifecycle-2.svg)
 
@@ -171,7 +189,7 @@ The cell does this in four parts:
 
 !!! action "Run the cell under 2.7"
 
-    ???+ abstract "The code"
+    ??? abstract "The code"
 
         --8<-- "snippets/nb_17.md"
 
@@ -181,39 +199,48 @@ The cell does this in four parts:
 
 ### <h1sub>Step 2.8: Promote and Explain the Best Model</h1sub>
 
-Each run in 2.7 registered its model as a version of `FRAUD_MODEL` in the [**Model Registry**](https://docs.snowflake.com/en/developer-guide/snowflake-ml/model-registry/overview). A registered version carries what another team needs to use it safely:
+??? info "Where this step fits in the MLOps flow"
+
+    ![The MLOps architecture from the Welcome page. Validate, the Model Registry and Explain models are highlighted. Parts from earlier steps are faded blue, and later or uncovered parts are grey.](assets/flow-2-8.svg)
+
+Both runs in 2.7 registered their model as a version of `FRAUD_MODEL` in the [**Model Registry**](https://docs.snowflake.com/en/developer-guide/snowflake-ml/model-registry/overview). Each version carries what another team needs to **use it safely**:
 
 - **Signatures**: the inputs and named outputs of each function. `predict_proba` returns `PROB_LEGIT` and `PROB_FRAUD`.
 - **Task**: binary classification, which tells monitoring and evaluation tools how to treat the outputs.
 - **Metrics** and a **comment**: how good the version is and which Dataset version it was trained on.
 
-Versions never change once they are logged, and training only adds new ones. The next question is which version applications should use.
+Versions never change once they're logged. So the question is: **which version should applications use?**
 
 #### 2.8.1 Promote the best version
 
-Applications shouldn't hard-code a version name. A **model version alias** gives a stable name to one version at a time, and you can use it anywhere a version name is expected. Promoting a better version then means moving the alias, and everything that refers to the alias picks up the new version without a code change.
+Applications shouldn't hard-code a version name. Instead they use a **model version alias**: a stable name that points at one version at a time. Promoting a better version then just means **moving the alias**, and everything that uses it picks up the new version **without a code change**.
 
 ![A PRODUCTION alias points at model version B. The alias moves only to a better version.](assets/lifecycle-3.svg)
 
-The cell compares every version of `FRAUD_MODEL` on its test average precision. If a version beats the one that `PRODUCTION` points at, the cell moves `PRODUCTION` to it and makes it the model's **default version**. Otherwise production stays as it is.
+The cell compares every version of `FRAUD_MODEL` on its test average precision. **If a version beats the one `PRODUCTION` points at**, the cell moves `PRODUCTION` to it and makes it the model's **default version**. Otherwise production stays as it is.
 
 !!! action "Run the cell under 2.8.1"
 
-    ???+ abstract "The code"
+    ??? abstract "The code"
 
         --8<-- "snippets/nb_20.md"
 
-**What to expect.** The cell prints `Promoted <version> ..., replacing None`, then `PRODUCTION -> <version>, task TABULAR_BINARY_CLASSIFICATION`. It lists three functions: `EXPLAIN`, `PREDICT` with the output `IS_FRAUD_PRED`, and `PREDICT_PROBA` with `PROB_LEGIT` and `PROB_FRAUD`. The version table shows which version holds the `PRODUCTION` alias. If you run the notebook again and no new version scores higher, the cell prints `Kept <version>` instead.
+**What to expect.**
+
+- `Promoted <version> ..., replacing None`. If you run the notebook again and no new version scores higher, it prints `Kept <version>` instead.
+- `PRODUCTION -> <version>, task TABULAR_BINARY_CLASSIFICATION`.
+- Three functions: `EXPLAIN`, `PREDICT` with the output `IS_FRAUD_PRED`, and `PREDICT_PROBA` with `PROB_LEGIT` and `PROB_FRAUD`.
+- A version table showing which version holds the `PRODUCTION` alias.
 
 #### 2.8.2 Explain the model's predictions
 
-A fraud score is only useful if an analyst can see why a transaction was flagged. [**Model explainability**](https://docs.snowflake.com/en/developer-guide/snowflake-ml/model-registry/model-explainability) answers that with **Shapley values**: for each prediction, how much each feature contributed compared with an average input. The contributions add up to the difference between this prediction and the average one. The average comes from **background data**: a sample of training rows logged with each model version in Step 2.7.
+A fraud score is only useful if an analyst can see **why a transaction was flagged**. [**Model explainability**](https://docs.snowflake.com/en/developer-guide/snowflake-ml/model-registry/model-explainability) answers that with **Shapley values**: for each prediction, how much each feature contributed compared with an average input. The contributions add up to the difference between this prediction and the average one. The average comes from **background data**: a sample of training rows logged with each model version in Step 2.7.
 
-The cell explains every transaction in that sample and plots the results together. That shows which features the model relies on across many transactions, not just one.
+The cell explains every transaction in that sample and plots them together, so you see **which features the model relies on** across many transactions, not just one.
 
 !!! action "Run the cell under 2.8.2"
 
-    ???+ abstract "The code"
+    ??? abstract "The code"
 
         --8<-- "snippets/nb_22.md"
 
@@ -221,17 +248,25 @@ The cell explains every transaction in that sample and plots the results togethe
 
 ### <h1sub>Step 2.9: Score the Holdout Week on a Warehouse</h1sub>
 
+??? info "Where this step fits in the MLOps flow"
+
+    ![The MLOps architecture from the Welcome page. Serve predictions and Applications are highlighted. Parts from earlier steps are faded blue, and later or uncovered parts are grey.](assets/flow-2-9.svg)
+
+Now the model goes to work. You score the holdout week **through the `PRODUCTION` alias**, and save the inputs and scores as **monitoring logs** that the model monitor in Step 2.11 will watch.
+
 ![Batch scoring reads the model through the PRODUCTION alias, not a version name.](assets/lifecycle-4.svg)
 
-Scoring and monitoring follow the [ML Observability](https://docs.snowflake.com/en/developer-guide/snowflake-ml/model-registry/model-observability) workflow. A model from the Model Registry scores an inference dataset, and its predictions can be explained. The predictions and the inference data are stored as **monitoring logs**, which the model monitor in Step 2.11 observes.
+??? info "Learn more: the ML Observability workflow"
 
-![The ML Observability workflow: the Snowflake Model Registry and an inference dataset feed inference, which can be explained. The predictions and the inference data are written to monitoring logs, which feed observability.](assets/ml-observability-workflow.png)
+    In [ML Observability](https://docs.snowflake.com/en/developer-guide/snowflake-ml/model-registry/model-observability), a model from the Model Registry scores an inference dataset, and its predictions can be explained. The predictions and the inference data are stored as monitoring logs, which a model monitor observes.
 
-*Source: [ML Observability](https://docs.snowflake.com/en/developer-guide/snowflake-ml/model-registry/model-observability) documentation.*
+    ![The ML Observability workflow: the Snowflake Model Registry and an inference dataset feed inference, which can be explained. The predictions and the inference data are written to monitoring logs, which feed observability.](assets/ml-observability-workflow.png)
+
+    *Source: [ML Observability](https://docs.snowflake.com/en/developer-guide/snowflake-ml/model-registry/model-observability) documentation.*
 
 #### 2.9.1 Score the holdout week
 
-To score the holdout week, the model needs the **same features it was trained on, computed the same way**. `load_feature_views_from_dataset` returns the feature view versions recorded in the training Dataset. `retrieve_feature_values` then takes the new transactions as a spine and joins those feature views point-in-time, as `generate_dataset` did for training. `mv.run` scores the result on the warehouse, through the `PRODUCTION` alias.
+To score the holdout week, the model needs the **same features it was trained on, computed the same way**. `load_feature_views_from_dataset` returns the feature view versions recorded in the training Dataset. `retrieve_feature_values` then joins those feature views onto the holdout transactions **point-in-time, just as `generate_dataset` did for training**. `mv.run` scores the result on the warehouse, through the `PRODUCTION` alias.
 
 The cell saves two monitoring logs:
 
@@ -242,7 +277,7 @@ Each log holds the ten features, the score `PROB_FRAUD` and the label `IS_FRAUD`
 
 !!! action "Run the cell under 2.9.1"
 
-    ???+ abstract "The code"
+    ??? abstract "The code"
 
         --8<-- "snippets/nb_24.md"
 
@@ -255,11 +290,11 @@ Compare the two. The holdout week has larger amounts and more fraud than the tra
 
 #### 2.9.2 Explain a single flagged transaction
 
-An analyst reviewing one case needs to know why that transaction was flagged. The `explain` function answers that for a single transaction: how much each feature contributed, adding up to how far its score is from the average score. This time the cell calls `explain` in SQL, through the `PRODUCTION` alias, as any SQL user or dashboard could.
+An analyst reviewing one case needs to know **why that transaction was flagged**. The cell uses the same `explain` function as 2.8.2, this time **for a single transaction and in SQL**, through the `PRODUCTION` alias, as any SQL user or dashboard could.
 
 !!! action "Run the cell under 2.9.2"
 
-    ???+ abstract "The code"
+    ??? abstract "The code"
 
         --8<-- "snippets/nb_26.md"
 
@@ -267,19 +302,25 @@ An analyst reviewing one case needs to know why that transaction was flagged. Th
 
 ### <h1sub>Step 2.10: Trace the Lineage</h1sub>
 
+??? info "Where this step fits in the MLOps flow"
+
+    ![The MLOps architecture from the Welcome page. Lineage and run history is highlighted. Parts from earlier steps are faded blue, and later or uncovered parts are grey.](assets/flow-2-10.svg)
+
 ![ML Lineage runs under every step, linking the Dataset version, the run, the model version and its consumers.](assets/lifecycle-5.svg)
 
-When a model behaves unexpectedly, the first question is what it was trained on. [**ML Lineage**](https://docs.snowflake.com/en/developer-guide/snowflake-ml/ml-lineage) records the links between ML objects automatically as you work: source tables feed feature views, feature views feed Datasets, and Datasets feed models.
+When a model behaves unexpectedly, the first question is **what it was trained on**. [**ML Lineage**](https://docs.snowflake.com/en/developer-guide/snowflake-ml/ml-lineage) **records the links between ML objects automatically** as you work: source tables feed feature views, feature views feed Datasets, and Datasets feed models.
 
-![ML Lineage tracks the flow of data from source tables, views and stages through feature views and Datasets to models and the services that deploy them.](assets/ml-lineage-pipeline.png)
+??? info "Learn more: how ML Lineage tracks data"
 
-*Source: [ML Lineage](https://docs.snowflake.com/en/developer-guide/snowflake-ml/ml-lineage) documentation.*
+    ![ML Lineage tracks the flow of data from source tables, views and stages through feature views and Datasets to models and the services that deploy them.](assets/ml-lineage-pipeline.png)
+
+    *Source: [ML Lineage](https://docs.snowflake.com/en/developer-guide/snowflake-ml/ml-lineage) documentation.*
 
 The cell calls [`GET_LINEAGE`](https://docs.snowflake.com/en/sql-reference/functions/get_lineage-snowflake-core) on the production version of `FRAUD_MODEL` and walks up to three steps upstream.
 
 !!! action "Run the cell under 2.10"
 
-    ???+ abstract "The code"
+    ??? abstract "The code"
 
         --8<-- "snippets/nb_28.md"
 
@@ -295,7 +336,13 @@ The cell calls [`GET_LINEAGE`](https://docs.snowflake.com/en/sql-reference/funct
 
 ### <h1sub>Step 2.11: Monitor the Model for Drift</h1sub>
 
-A model is trained on one period and used on the next. Its behaviour can change over time because of input drift, stale training assumptions or data pipeline issues. The true labels often arrive weeks later, so the first warning is usually a change in the inputs or the scores. A [**model monitor**](https://docs.snowflake.com/en/developer-guide/snowflake-ml/model-registry/model-observability) watches one model version. It compares a monitoring log against a **baseline** and reports the difference as **drift**, for each feature and for the predictions. When the log also holds the actual labels, it reports **performance** as well.
+??? info "Where this step fits in the MLOps flow"
+
+    ![The MLOps architecture from the Welcome page. Monitor drift and performance is highlighted. Parts from earlier steps are faded blue, and later or uncovered parts are grey.](assets/flow-2-11.svg)
+
+A model is trained on one period and used on the next, and the world doesn't stand still. The true labels often arrive weeks later, so **the first warning is usually a change in the inputs or the scores**.
+
+A [**model monitor**](https://docs.snowflake.com/en/developer-guide/snowflake-ml/model-registry/model-observability) watches one model version. It **compares a monitoring log against a baseline** and reports the difference as **drift**, for each feature and for the predictions. When the log also holds the actual labels, it reports **performance** too.
 
 ![The complete lifecycle: the model monitor watches the production version through the alias, next to batch scoring.](assets/lifecycle-6.svg)
 
@@ -316,7 +363,7 @@ The other columns in the log are monitored as features.
 
 !!! action "Run the cell under 2.11.1"
 
-    ???+ abstract "The code"
+    ??? abstract "The code"
 
         --8<-- "snippets/nb_30.md"
 
@@ -328,7 +375,7 @@ The other columns in the log are monitored as features.
 
 !!! action "Run the cell under 2.11.2"
 
-    ???+ abstract "The code"
+    ??? abstract "The code"
 
         --8<-- "snippets/nb_32.md"
 
@@ -336,11 +383,11 @@ The other columns in the log are monitored as features.
 
 #### 2.11.3 Query the performance
 
-Drift tells you the data has changed. It doesn't tell you whether the model got worse. Because the log also holds the actual label, [`MODEL_MONITOR_PERFORMANCE_METRIC`](https://docs.snowflake.com/en/sql-reference/functions/model-monitor-performance-metric) can compute the daily **ROC AUC** from the predicted score and the actual class. In production, labels arrive later, as cases are confirmed, and the monitor picks them up on its next refresh.
+**Drift tells you the data has changed. It doesn't tell you whether the model got worse.** Because the log also holds the actual label, [`MODEL_MONITOR_PERFORMANCE_METRIC`](https://docs.snowflake.com/en/sql-reference/functions/model-monitor-performance-metric) can compute the daily **ROC AUC** from the predicted score and the actual class. In production, labels arrive later, as cases are confirmed, and the monitor picks them up on its next refresh.
 
 !!! action "Run the cell under 2.11.3"
 
-    ???+ abstract "The code"
+    ??? abstract "The code"
 
         --8<-- "snippets/nb_34.md"
 
