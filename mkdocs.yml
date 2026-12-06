@@ -1,5 +1,5 @@
 site_name: MLOps with the Snowflake Feature Store
-site_description: Learn how to take a machine learning model from raw data to production in Snowflake. You'll define features in the Snowflake Feature Store, build point-in-time correct training data, compare models with Experiments, promote the best one in the Model Registry, and monitor it for drift, all in a single notebook.
+site_description: Learn how to build, deploy and monitor machine learning models in Snowflake. You'll create features with the Snowflake Feature Store, track and compare models with Experiments, manage them in the Model Registry, and monitor them in production with ML Observability.
 site_url: https://sfc-gh-nsengupta.github.io/vhol-mlops-feature-store/
 repo_url: https://github.com/sfc-gh-nsengupta/vhol-mlops-feature-store
 repo_name: vhol-mlops-feature-store
