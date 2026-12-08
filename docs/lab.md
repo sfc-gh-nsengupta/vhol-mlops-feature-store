@@ -170,7 +170,7 @@ The cell then prepares the model's inputs from the Dataset: a window with no tra
 
 ??? info "Where this step fits in the MLOps flow"
 
-    ![The MLOps architecture from the Welcome page. Train and compare models, Train and Evaluate are highlighted. Parts from earlier steps are faded blue, and later or uncovered parts are grey.](assets/flow-2-7.svg)
+    ![The MLOps architecture from the Welcome page. Train and compare models, Train and evaluate, and Experiments are highlighted. Parts from earlier steps are faded blue, and later or uncovered parts are grey.](assets/flow-2-7.svg)
 
 To find the best model, you **train several candidates and compare them** on the same test data. [**Experiments**](https://docs.snowflake.com/en/developer-guide/snowflake-ml/experiments) record each candidate as a **run**, with its settings, its scores and the model it produced, so you can **compare the runs side by side** in Snowflake. Each run also logs its model as a new **version** in the Model Registry.
 
@@ -248,7 +248,7 @@ The cell explains every transaction in that sample and plots them together, so y
 
 ??? info "Where this step fits in the MLOps flow"
 
-    ![The MLOps architecture from the Welcome page. Serve predictions and Applications are highlighted. Parts from earlier steps are faded blue, and later or uncovered parts are grey.](assets/flow-2-9.svg)
+    ![The MLOps architecture from the Welcome page. Serve predictions is highlighted. Parts from earlier steps are faded blue, and later or uncovered parts are grey.](assets/flow-2-9.svg)
 
 Now the model goes to work. You score the holdout week **through the `PRODUCTION` alias**, and save the inputs and scores as **monitoring logs** that the model monitor in Step 2.11 will watch.
 
@@ -302,7 +302,7 @@ An analyst reviewing one case needs to know **why that transaction was flagged**
 
 ??? info "Where this step fits in the MLOps flow"
 
-    ![The MLOps architecture from the Welcome page. Lineage and run history is highlighted. Parts from earlier steps are faded blue, and later or uncovered parts are grey.](assets/flow-2-10.svg)
+    ![The MLOps architecture from the Welcome page. Trace lineage is highlighted. Parts from earlier steps are faded blue, and later or uncovered parts are grey.](assets/flow-2-10.svg)
 
 ![ML Lineage runs under every step, linking the Dataset version, the run, the model version and its consumers.](assets/lifecycle-5.svg)
 

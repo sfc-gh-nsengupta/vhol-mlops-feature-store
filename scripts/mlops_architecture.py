@@ -19,17 +19,17 @@ LINE, LINE_USED = "#B9B9B9", "#5A8FAE"
 FONT = "font-family:Lato,Helvetica,Arial,sans-serif"
 
 # Parts of the architecture that the lab uses.
-IN_LAB = {"explore", "train", "explain", "fs", "dataset", "train_p", "evaluate", "validate",
-          "lineage", "registry", "serve", "apps", "monitor"}
+IN_LAB = {"explore", "train", "explain", "fs", "dataset", "train_p", "experiments", "validate",
+          "lineage", "registry", "serve", "monitor"}
 
 # Lab step -> the parts it covers. Earlier steps' parts are shown as done.
 STEPS = [
     ("2-3", {"explore"}),
     ("2-5", {"fs"}),
     ("2-6", {"dataset"}),
-    ("2-7", {"train", "train_p", "evaluate"}),
+    ("2-7", {"train", "train_p", "experiments"}),
     ("2-8", {"validate", "registry", "explain"}),
-    ("2-9", {"serve", "apps"}),
+    ("2-9", {"serve"}),
     ("2-10", {"lineage"}),
     ("2-11", {"monitor"}),
 ]
@@ -100,31 +100,37 @@ def draw(state, legend):
     store("fs", 36, 214, 96, 150, "Feature", "Store")
     arrow([(84, 214), (84, 85), (146, 85)], used=True)
 
-    parts.append(f'<rect x="168" y="214" width="560" height="112" rx="8" fill="#FFFFFF" stroke="{GREY}" stroke-width="1.2"/>')
+    parts.append(f'<rect x="168" y="214" width="432" height="112" rx="8" fill="#FFFFFF" stroke="{GREY}" stroke-width="1.2"/>')
     note(182, 234, "Training pipeline, run on a schedule by a task graph")
-    steps = [("dataset", "Build a Dataset", "point-in-time"), ("train_p", "Train", "candidate models"),
-             ("evaluate", "Evaluate", "on held-out data"), ("validate", "Validate", "beat production?")]
+    steps = [("dataset", "Build a Dataset", "point-in-time"), ("train_p", "Train and evaluate", "candidate models"),
+             ("validate", "Validate", "beat production?")]
     for i, (key, title, sub) in enumerate(steps):
-        x = 184 + i * 134
-        box(key, x, 250, 118, 54, title, sub)
+        x = 182 + i * 140
+        box(key, x, 250, 124, 54, title, sub)
         if i:
             arrow([(x - 16, 277), (x - 4, 277)], used=True)
-    arrow([(132, 277), (180, 277)], used=True)
-    arrow([(940, 112), (940, 190), (448, 190), (448, 210)])
+    arrow([(132, 277), (178, 277)], used=True)
+    arrow([(940, 112), (940, 190), (384, 190), (384, 210)])
 
-    box("lineage", 168, 350, 560, 40, "Lineage and run history", "ML Lineage, Experiments")
-    arrow([(448, 326), (448, 346)], used=True)
+    store("experiments", 620, 214, 122, 112, "Experiments", "runs and metrics")
+    arrow([(600, 277), (616, 277)], used=True)
+
+    box("lineage", 168, 350, 472, 40, "Trace lineage", "ML Lineage")
+    arrow([(384, 326), (384, 346)], used=True)
 
     store("registry", 770, 214, 170, 112, "Model Registry", "versions + PRODUCTION alias")
-    arrow([(728, 277), (766, 277)], used=True)
+    arrow([(742, 277), (766, 277)], used=True)
+    note(756, 268, "logs", anchor="middle", colour=BLUE_TEXT, size=10)
     box("serve", 770, 352, 170, 54, "Serve predictions", "batch or real-time")
     arrow([(855, 326), (855, 348)], used=True)
-    box("apps", 770, 432, 170, 44, "Applications", "dashboards, apps, APIs")
-    arrow([(855, 406), (855, 428)], used=True)
+    arrow([(855, 406), (855, 426)], dashed=True)
+    note(855, 442, "to applications, dashboards and APIs", anchor="middle", size=10.5)
 
     box("monitor", 470, 432, 220, 54, "Monitor drift and performance", "ML Observability")
-    arrow([(770, 454), (694, 454)], used=True)
-    note(732, 447, "predictions", anchor="middle", colour=BLUE_TEXT, size=10.5)
+    arrow([(770, 318), (752, 318), (752, 340), (660, 340), (660, 428)], used=True)
+    note(706, 356, "on a model version", anchor="middle", colour=BLUE_TEXT, size=10.5)
+    arrow([(770, 400), (720, 400), (720, 459), (694, 459)], used=True)
+    note(745, 394, "predictions", anchor="middle", colour=BLUE_TEXT, size=10.5)
     box("retrain", 228, 438, 150, 42, "Retrain", "schedule or alert", rx=21)
     arrow([(470, 459), (382, 459)])
     arrow([(303, 438), (303, 330)])
